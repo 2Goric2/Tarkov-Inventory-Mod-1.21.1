@@ -23,8 +23,10 @@ public class EquipmentInventory extends ItemStackHandler {
     private static final SlotKind[] KINDS = new SlotKind[TOTAL];
 
     static {
+        // Index 0 used to be a duplicate body-armour cell. It is now the dogtag
+        // cell, which keeps every other stored gear index stable for old saves.
         SlotKind[] equipment = {
-                SlotKind.BODY_ARMOR,
+                SlotKind.DOGTAG,
                 SlotKind.WEAPON_PRIMARY,
                 SlotKind.WEAPON_SECONDARY,
                 SlotKind.BACKPACK,
@@ -47,6 +49,16 @@ public class EquipmentInventory extends ItemStackHandler {
 
     public static SlotKind kind(int slot) {
         return KINDS[slot];
+    }
+
+    /** Returns the attachment index of a kind, or -1 when it is not an equipment kind. */
+    public static int indexOf(SlotKind kind) {
+        for (int i = 0; i < KINDS.length; i++) {
+            if (KINDS[i] == kind) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     @Override

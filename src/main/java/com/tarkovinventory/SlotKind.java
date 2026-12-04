@@ -12,7 +12,6 @@ import net.minecraft.world.item.ItemStack;
 public enum SlotKind {
     HELMET("helmet", GearTags.HELMETS, 1),
     ARMOR("armor", GearTags.ARMOR, 1),
-    BODY_ARMOR("body_armor", null, 1),
     WEAPON_PRIMARY("weapon_primary", GearTags.WEAPONS, 1),
     WEAPON_SECONDARY("weapon_secondary", GearTags.WEAPONS, 1),
     BACKPACK("backpack", null, 1),
@@ -24,6 +23,7 @@ public enum SlotKind {
     MELEE("melee", GearTags.MELEE, 1),
     ARMBAND("armband", null, 1),
     CONTAINER("container", null, 1),
+    DOGTAG("dogtag", GearTags.DOGTAGS, 1),
 
     POCKET("pocket", null, 64),
 
