@@ -1,6 +1,8 @@
 package com.tarkovinventory.health;
 
-import java.util.Optional;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -8,18 +10,39 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Reconstructs the hit location for a vanilla damage source.
+ * Resolves the hit location for a vanilla damage source.
  *
- * <p>Projectiles use their position, melee attacks are ray-traced from the
- * attacker's eyes, and environmental damage types are mapped to the most
+ * <p>Melee attacks are ray-traced from the attacker's eyes against the six
+ * {@link BodyHitboxes} part boxes. Projectiles use the exact impact point
+ * captured by {@link BodyHealthEvents} before vanilla applies the damage.
+ * Environmental damage types without a hit location are mapped to the most
  * plausible body part.</p>
  */
 public final class HitPartResolver {
+    private static final int PROJECTILE_CACHE_TTL = 200;
+    private static final Map<HitKey, CachedHit> PROJECTILE_HITS = new HashMap<>();
+
     private HitPartResolver() {
+    }
+
+    /**
+     * Remembers the exact point where a projectile hit a player. The impact
+     * event fires before the damage event and knows the real hit location,
+     * unlike {@code projectile.position()} which can already be one tick old.
+     */
+    public static void recordProjectileHit(Projectile projectile, Player target, Vec3 point) {
+        long now = projectile.level().getGameTime();
+        PROJECTILE_HITS.entrySet().removeIf(entry -> now - entry.getValue().gameTime() > PROJECTILE_CACHE_TTL);
+        PROJECTILE_HITS.put(new HitKey(projectile.getId(), target.getUUID()),
+                new CachedHit(BodyHitboxes.partAt(target, point), now));
+    }
+
+    private static BodyPart takeProjectileHit(Projectile projectile, Player target) {
+        CachedHit cached = PROJECTILE_HITS.remove(new HitKey(projectile.getId(), target.getUUID()));
+        return cached == null ? null : cached.part();
     }
 
     public static BodyPart resolve(Player player, DamageSource source) {
@@ -56,57 +79,29 @@ public final class HitPartResolver {
 
         Entity direct = source.getDirectEntity();
         if (direct instanceof Projectile projectile) {
-            return fromWorldPoint(player, projectile.position());
+            BodyPart cached = takeProjectileHit(projectile, player);
+            if (cached != null) {
+                return cached;
+            }
+            return BodyHitboxes.partAt(player, projectile.position());
         }
         if (direct instanceof LivingEntity attacker) {
-            return fromWorldPoint(player, raycast(attacker, player));
+            BodyPart hit = BodyHitboxes.raycast(player, attacker.getEyePosition(),
+                    attacker.getViewVector(1.0F), 6.0D);
+            if (hit != null) {
+                return hit;
+            }
+            return BodyHitboxes.raycastToCenter(player, attacker.getEyePosition());
         }
         if (direct != null) {
-            return fromWorldPoint(player, direct.position());
+            return BodyHitboxes.partAt(player, direct.position());
         }
 
         Entity attacker = source.getEntity();
         if (attacker != null) {
-            return fromWorldPoint(player, attacker.getEyePosition());
+            return BodyHitboxes.raycastToCenter(player, attacker.getEyePosition());
         }
         return BodyPart.TORSO;
-    }
-
-    private static Vec3 raycast(LivingEntity attacker, Player target) {
-        Vec3 eye = attacker.getEyePosition();
-        Vec3 look = attacker.getViewVector(1.0F);
-        AABB box = target.getBoundingBox().inflate(0.1D);
-        Optional<Vec3> hit = box.clip(eye, eye.add(look.scale(4.0D)));
-        return hit.orElse(eye.add(look.scale(1.0D)));
-    }
-
-    private static BodyPart fromWorldPoint(Player player, Vec3 point) {
-        Vec3 look = player.getLookAngle();
-        Vec3 forward = new Vec3(look.x, 0.0D, look.z);
-        if (forward.lengthSqr() < 1.0E-4D) {
-            forward = new Vec3(0.0D, 0.0D, 1.0D);
-        }
-        forward = forward.normalize();
-        Vec3 right = new Vec3(-forward.z, 0.0D, forward.x);
-
-        Vec3 delta = point.subtract(player.position());
-        double side = delta.dot(right);
-        double localY = point.y - player.getY();
-        double halfWidth = player.getBbWidth() * 0.5D;
-
-        if (localY >= 1.45D) {
-            return BodyPart.HEAD;
-        }
-        if (localY >= 0.90D) {
-            if (Math.abs(side) > halfWidth * 0.55D) {
-                return side > 0.0D ? BodyPart.RIGHT_ARM : BodyPart.LEFT_ARM;
-            }
-            return BodyPart.TORSO;
-        }
-        if (Math.abs(side) > halfWidth * 0.30D) {
-            return side > 0.0D ? BodyPart.RIGHT_LEG : BodyPart.LEFT_LEG;
-        }
-        return player.getRandom().nextBoolean() ? BodyPart.LEFT_LEG : BodyPart.RIGHT_LEG;
     }
 
     private static BodyPart randomLeg(Player player) {
@@ -120,5 +115,11 @@ public final class HitPartResolver {
             case 2 -> BodyPart.LEFT_LEG;
             default -> BodyPart.RIGHT_LEG;
         };
+    }
+
+    private record HitKey(int projectileId, UUID targetId) {
+    }
+
+    private record CachedHit(BodyPart part, long gameTime) {
     }
 }

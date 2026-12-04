@@ -13,8 +13,10 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -78,6 +80,19 @@ public final class BodyHealthEvents {
             // slow "vitality" value that still keeps hurt animations and death
             // messages working.
             event.setAmount(amount * BodyHealth.VANILLA_DAMAGE_SCALE);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onProjectileImpact(ProjectileImpactEvent event) {
+        if (event.getProjectile().level().isClientSide()) {
+            return;
+        }
+        if (!(event.getRayTraceResult() instanceof EntityHitResult hit)) {
+            return;
+        }
+        if (hit.getEntity() instanceof ServerPlayer target) {
+            HitPartResolver.recordProjectileHit(event.getProjectile(), target, hit.getLocation());
         }
     }
 

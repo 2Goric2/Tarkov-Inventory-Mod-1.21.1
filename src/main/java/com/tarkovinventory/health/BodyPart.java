@@ -3,9 +3,10 @@ package com.tarkovinventory.health;
 /**
  * The six damage zones of a player. Every zone has its own 100 HP pool.
  *
- * <p>Hit detection is approximate: vanilla damage sources do not carry a hit
- * location, so {@link HitPartResolver} reconstructs it from the attacker,
- * projectile or damage type.</p>
+ * <p>Direct hits are resolved against the six per-part boxes in
+ * {@link BodyHitboxes}; melee attacks are ray-traced and projectiles use the
+ * exact impact point. Environmental damage without a hit location falls back
+ * to {@link HitPartResolver}'s damage-type mapping.</p>
  */
 public enum BodyPart {
     HEAD("head", 2.0F, false),
