@@ -1,0 +1,492 @@
+package com.tarkovinventory.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.tarkovinventory.MenuLayout;
+import com.tarkovinventory.SlotKind;
+import com.tarkovinventory.TarkovInventoryMenu;
+import javax.annotation.Nullable;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * The Tarkov-style gear screen. Everything is drawn procedurally (no textures),
+ * on a 500 x 300 design canvas which is scaled to fit the current window.
+ */
+public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInventoryMenu> {
+    // --- palette ---------------------------------------------------------------
+    private static final int OVERLAY = 0xC4060709;
+    private static final int PANEL = 0xE8111316;
+    private static final int PANEL_GRADIENT_TOP = 0x2A000000;
+    private static final int PANEL_GRADIENT_BOTTOM = 0x76000000;
+    private static final int BORDER = 0xFF2C3036;
+    private static final int BORDER_LIGHT = 0xFF474C54;
+    private static final int SLOT_BORDER = 0xFF2A2E34;
+    private static final int SLOT_FILL = 0xFF0C0E10;
+    private static final int TEXT = 0xFFC9CDD2;
+    private static final int MUTED = 0xFF7B8087;
+    private static final int DIM = 0xFF545A61;
+    private static final int ACCENT = 0xFFC6B283;
+    private static final int ACCENT_DARK = 0xFF7E7150;
+    private static final int RED = 0xFFD24545;
+    private static final int GREEN = 0xFF8FAE72;
+    private static final int BLUE = 0xFF7C9FBF;
+
+    // --- header close button (design coords) ----------------------------------
+    private static final int CLOSE_X = MenuLayout.HEADER_X + MenuLayout.HEADER_W - 62;
+    private static final int CLOSE_Y = MenuLayout.HEADER_Y + 4;
+    private static final int CLOSE_W = 56;
+    private static final int CLOSE_H = 11;
+
+    private static final String[] HEART = {
+            ".XX.XX.",
+            "XXXXXXX",
+            "XXXXXXX",
+            ".XXXXX.",
+            "..XXX..",
+            "...X..."
+    };
+
+    private float uiScale = 1.0F;
+    private int uiX;
+    private int uiY;
+
+    public TarkovInventoryScreen(TarkovInventoryMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        this.imageWidth = MenuLayout.DESIGN_WIDTH;
+        this.imageHeight = MenuLayout.DESIGN_HEIGHT;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        this.updateTransform();
+    }
+
+    private void updateTransform() {
+        float scaleX = (this.width - 8.0F) / MenuLayout.DESIGN_WIDTH;
+        float scaleY = (this.height - 8.0F) / MenuLayout.DESIGN_HEIGHT;
+        this.uiScale = Math.min(1.0F, Math.min(scaleX, scaleY));
+        if (this.uiScale < 0.25F) {
+            this.uiScale = 0.25F;
+        }
+        this.uiX = Math.round((this.width - MenuLayout.DESIGN_WIDTH * this.uiScale) / 2.0F);
+        this.uiY = Math.round((this.height - MenuLayout.DESIGN_HEIGHT * this.uiScale) / 2.0F);
+        this.leftPos = 0;
+        this.topPos = 0;
+    }
+
+    private double designX(double mouseX) {
+        return (mouseX - this.uiX) / this.uiScale;
+    }
+
+    private double designY(double mouseY) {
+        return (mouseY - this.uiY) / this.uiScale;
+    }
+
+    // ==========================================================================
+    // Rendering
+    // ==========================================================================
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.updateTransform();
+        this.renderBackground(graphics, mouseX, mouseY, partialTick);
+
+        int designMouseX = (int) this.designX(mouseX);
+        int designMouseY = (int) this.designY(mouseY);
+
+        Slot hovered = this.slotAt(mouseX, mouseY);
+        this.hoveredSlot = hovered;
+
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(this.uiX, this.uiY, 0.0F);
+        pose.scale(this.uiScale, this.uiScale, 1.0F);
+
+        this.drawHeader(graphics, designMouseX, designMouseY);
+        this.drawGearPanel(graphics, designMouseX, designMouseY);
+        this.drawStoragePanel(graphics);
+        this.drawSlotFrames(graphics, hovered);
+        this.drawSlotItems(graphics);
+        this.drawSlotLabels(graphics, hovered);
+        this.drawHover(graphics, hovered);
+        this.drawCharacterSummary(graphics);
+        this.drawStats(graphics);
+        this.drawHealthBar(graphics);
+
+        pose.popPose();
+
+        ItemStack carried = this.menu.getCarried();
+        if (hovered != null && hovered.hasItem() && carried.isEmpty()) {
+            graphics.renderTooltip(this.font, hovered.getItem(), mouseX, mouseY);
+        }
+        if (!carried.isEmpty()) {
+            graphics.renderItem(carried, mouseX - 8, mouseY - 8);
+            graphics.renderItemDecorations(this.font, carried, mouseX - 8, mouseY - 8);
+        }
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBlurredBackground(partialTick);
+        graphics.fill(0, 0, this.width, this.height, OVERLAY);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        // Everything is drawn in render().
+    }
+
+    private void drawHeader(GuiGraphics graphics, int mouseX, int mouseY) {
+        int x = MenuLayout.HEADER_X;
+        int y = MenuLayout.HEADER_Y;
+        int w = MenuLayout.HEADER_W;
+        int h = MenuLayout.HEADER_H;
+
+        drawPanel(graphics, x, y, w, h);
+        graphics.fill(x + 1, y + 1, x + w - 1, y + 2, ACCENT_DARK);
+
+        // little accent block before the title
+        graphics.fill(x + 7, y + 5, x + 9, y + h - 4, ACCENT);
+        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.screen_title"),
+                x + 13, y + 6, ACCENT, 0.75F, false);
+
+        // decorative section tabs (the other pages are not implemented yet)
+        Component[] tabs = {
+                Component.translatable("gui.tarkovinventory.tab.health"),
+                Component.translatable("gui.tarkovinventory.tab.skills"),
+                Component.translatable("gui.tarkovinventory.tab.map"),
+                Component.translatable("gui.tarkovinventory.tab.tasks")
+        };
+        int tabX = x + 115;
+        for (Component tab : tabs) {
+            drawScaledText(graphics, tab, tabX, y + 7, DIM, 0.5F, false);
+            tabX += (int) (this.font.width(tab) * 0.5F) + 11;
+            graphics.fill(tabX - 6, y + 7, tabX - 5, y + 12, 0x66FFFFFF);
+        }
+
+        // close button
+        boolean hovered = mouseX >= CLOSE_X && mouseX < CLOSE_X + CLOSE_W
+                && mouseY >= CLOSE_Y && mouseY < CLOSE_Y + CLOSE_H;
+        graphics.fill(CLOSE_X, CLOSE_Y, CLOSE_X + CLOSE_W, CLOSE_Y + CLOSE_H,
+                hovered ? 0x33C6B283 : 0x22000000);
+        outline(graphics, CLOSE_X, CLOSE_Y, CLOSE_W, CLOSE_H, hovered ? ACCENT : BORDER);
+        drawScaledCenteredText(graphics, Component.translatable("gui.tarkovinventory.back"),
+                CLOSE_X + CLOSE_W / 2.0F, CLOSE_Y + 3, hovered ? ACCENT : MUTED, 0.5F);
+    }
+
+    private void drawGearPanel(GuiGraphics graphics, int mouseX, int mouseY) {
+        int x = MenuLayout.LEFT_X;
+        int y = MenuLayout.LEFT_Y;
+        int w = MenuLayout.LEFT_W;
+        int h = MenuLayout.LEFT_H;
+
+        drawPanel(graphics, x, y, w, h);
+        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.gear"),
+                x + 6, y + 5, ACCENT_DARK, 0.5F, false);
+
+        // backdrop for the character silhouette
+        graphics.fillGradient(x + 46, y + 26, x + 146, y + h - 26,
+                0x24000000, 0x64000000);
+        graphics.fill(x + 46, y + 26, x + 146, y + 27, 0x302C3036);
+
+        PlayerPreview.renderLocalPlayer(graphics, MenuLayout.MODEL_CENTER_X, MenuLayout.MODEL_CENTER_Y,
+                MenuLayout.MODEL_SCALE, mouseX, mouseY);
+
+        // thin frame corners around the model
+        drawCorners(graphics, x + 44, y + 24, 104, h - 48, 10, 0x80C6B283);
+    }
+
+    private void drawStoragePanel(GuiGraphics graphics) {
+        int x = MenuLayout.RIGHT_X;
+        int y = MenuLayout.RIGHT_Y;
+        int w = MenuLayout.RIGHT_W;
+        int h = MenuLayout.RIGHT_H;
+        drawPanel(graphics, x, y, w, h);
+
+        drawSectionLabel(graphics, "gui.tarkovinventory.section.rig", 210, 39);
+        drawSectionLabel(graphics, "gui.tarkovinventory.section.pockets", 338, 39);
+        drawSectionLabel(graphics, "gui.tarkovinventory.section.container", 424, 39);
+        drawSectionLabel(graphics, "gui.tarkovinventory.section.backpack", 210, 95);
+        drawSectionLabel(graphics, "gui.tarkovinventory.section.inventory", 210, 169);
+        drawSectionLabel(graphics, "gui.tarkovinventory.section.hotbar", 210, 235);
+
+        // separators
+        graphics.fill(x + 6, 90, x + w - 6, 91, 0x6630343A);
+        graphics.fill(x + 6, 164, x + w - 6, 165, 0x6630343A);
+        graphics.fill(x + 6, 232, x + w - 6, 233, 0x6630343A);
+    }
+
+    private void drawSlotFrames(GuiGraphics graphics, @Nullable Slot hovered) {
+        for (Slot slot : this.menu.slots) {
+            if (!slot.isActive()) {
+                continue;
+            }
+            boolean isHovered = slot == hovered;
+            int x = slot.x - 1;
+            int y = slot.y - 1;
+            graphics.fill(x, y, x + 18, y + 18, isHovered ? ACCENT : SLOT_BORDER);
+            graphics.fill(x + 1, y + 1, x + 17, y + 17, SLOT_FILL);
+        }
+    }
+
+    private void drawSlotItems(GuiGraphics graphics) {
+        for (Slot slot : this.menu.slots) {
+            if (slot.isActive() && slot.hasItem()) {
+                this.renderSlot(graphics, slot);
+            }
+        }
+    }
+
+    private void drawSlotLabels(GuiGraphics graphics, @Nullable Slot hovered) {
+        for (Slot slot : this.menu.slots) {
+            SlotKind kind = TarkovInventoryMenu.kindFor(slot.index);
+            if (!isLabelledSlot(kind)) {
+                continue;
+            }
+            drawScaledCenteredText(graphics, Component.translatable(kind.labelKey()),
+                    slot.x + 8.0F, slot.y - 7.0F, slot == hovered ? ACCENT : MUTED, 0.5F);
+        }
+    }
+
+    private static boolean isLabelledSlot(@Nullable SlotKind kind) {
+        if (kind == null) {
+            return false;
+        }
+        return switch (kind) {
+            case HELMET, ARMOR, BODY_ARMOR, WEAPON_PRIMARY, WEAPON_SECONDARY, BACKPACK, RIG,
+                 EARSET, FACE_COVER, EYEWEAR, HOLSTER, MELEE, ARMBAND, CONTAINER -> true;
+            default -> false;
+        };
+    }
+
+    private void drawHover(GuiGraphics graphics, @Nullable Slot hovered) {
+        if (hovered != null) {
+            graphics.fill(hovered.x, hovered.y, hovered.x + 16, hovered.y + 16, 0x33FFFFFF);
+            outline(graphics, hovered.x - 1, hovered.y - 1, 18, 18, ACCENT);
+        }
+    }
+
+    private void drawCharacterSummary(GuiGraphics graphics) {
+        int x = 362;
+        int y = 100;
+        graphics.fill(x, y, 486, 164, 0x40000000);
+        outline(graphics, x, y, 124, 64, 0x662C3036);
+        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.loadout"), x + 6, y + 4, ACCENT_DARK, 0.5F, false);
+
+        drawGearLine(graphics, "gui.tarkovinventory.slot.weapon_primary", this.menu.getSlot(3).getItem(), x + 6, y + 16);
+        drawGearLine(graphics, "gui.tarkovinventory.slot.weapon_secondary", this.menu.getSlot(4).getItem(), x + 6, y + 28);
+        drawGearLine(graphics, "gui.tarkovinventory.slot.backpack", this.menu.getSlot(5).getItem(), x + 6, y + 40);
+        drawGearLine(graphics, "gui.tarkovinventory.slot.rig", this.menu.getSlot(6).getItem(), x + 6, y + 52);
+    }
+
+    private void drawGearLine(GuiGraphics graphics, String labelKey, ItemStack stack, int x, int y) {
+        drawScaledText(graphics, Component.translatable(labelKey), x, y, DIM, 0.5F, false);
+        Component name = stack.isEmpty() ? Component.literal("—") : stack.getHoverName();
+        String fitted = this.fit(name.getString(), 150);
+        drawScaledText(graphics, Component.literal(fitted), x + 52, y, stack.isEmpty() ? DIM : TEXT, 0.5F, false);
+    }
+
+    private void drawStats(GuiGraphics graphics) {
+        Player player = this.minecraft == null ? null : this.minecraft.player;
+        if (player == null) {
+            return;
+        }
+        int x = 376;
+        int y = 170;
+        graphics.fill(x, y, 486, 238, 0x40000000);
+        outline(graphics, x, y, 110, 68, 0x662C3036);
+        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.status"), x + 6, y + 4, ACCENT_DARK, 0.5F, false);
+
+        drawStatLine(graphics, "gui.tarkovinventory.health", (int) Math.ceil(player.getHealth()) + " / " + (int) player.getMaxHealth(), x + 6, y + 16, RED);
+        drawStatLine(graphics, "gui.tarkovinventory.armor", Integer.toString(player.getArmorValue()), x + 6, y + 28, BLUE);
+        drawStatLine(graphics, "gui.tarkovinventory.food", Integer.toString(player.getFoodData().getFoodLevel()), x + 6, y + 40, GREEN);
+        drawStatLine(graphics, "gui.tarkovinventory.level", Integer.toString(player.experienceLevel), x + 6, y + 52, ACCENT);
+    }
+
+    private void drawStatLine(GuiGraphics graphics, String labelKey, String value, int x, int y, int valueColor) {
+        drawScaledText(graphics, Component.translatable(labelKey), x, y, DIM, 0.5F, false);
+        drawScaledText(graphics, Component.literal(value), x + 58, y, valueColor, 0.5F, false);
+    }
+
+    private void drawHealthBar(GuiGraphics graphics) {
+        Player player = this.minecraft == null ? null : this.minecraft.player;
+        if (player == null) {
+            return;
+        }
+
+        int x = MenuLayout.HEALTH_X;
+        int y = MenuLayout.HEALTH_Y;
+        int w = MenuLayout.HEALTH_W;
+        int h = MenuLayout.HEALTH_H;
+        drawPanel(graphics, x, y, w, h);
+
+        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.health"),
+                x + 7, y + 6, MUTED, 0.5F, false);
+
+        float maxHealth = player.getMaxHealth();
+        float health = player.getHealth();
+        float perHeart = maxHealth / 10.0F;
+        int heartX = x + 58;
+        int heartY = y + 6;
+        for (int i = 0; i < 10; i++) {
+            float amount = Mth.clamp(health - i * perHeart, 0.0F, perHeart);
+            drawHeart(graphics, heartX + i * 9, heartY, amount / perHeart);
+        }
+
+        drawScaledText(graphics, Component.literal((int) Math.ceil(health) + " / " + (int) maxHealth),
+                x + 155, y + 6, TEXT, 0.5F, false);
+
+        graphics.fill(x + 210, y + 4, x + 211, y + h - 4, 0x6630343A);
+        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.armor"),
+                x + 218, y + 6, MUTED, 0.5F, false);
+        drawScaledText(graphics, Component.literal(Integer.toString(player.getArmorValue())),
+                x + 250, y + 6, BLUE, 0.5F, false);
+
+        graphics.fill(x + 290, y + 4, x + 291, y + h - 4, 0x6630343A);
+        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.food"),
+                x + 298, y + 6, MUTED, 0.5F, false);
+        drawScaledText(graphics, Component.literal(Integer.toString(player.getFoodData().getFoodLevel())),
+                x + 322, y + 6, GREEN, 0.5F, false);
+
+        Component hint = Component.translatable("gui.tarkovinventory.esc_hint");
+        drawScaledText(graphics, hint, x + w - 8 - (int) (this.font.width(hint) * 0.5F), y + 6, DIM, 0.5F, false);
+    }
+
+    private void drawHeart(GuiGraphics graphics, int x, int y, float fill) {
+        int full = 0xFFD24545;
+        int empty = 0xFF3B2A2A;
+        for (int row = 0; row < HEART.length; row++) {
+            String line = HEART[row];
+            for (int col = 0; col < line.length(); col++) {
+                if (line.charAt(col) != 'X') {
+                    continue;
+                }
+                int color = fill > 0.0F && col < Math.max(1, Math.round(line.length() * fill)) ? full : empty;
+                if (fill <= 0.0F) {
+                    color = empty;
+                }
+                graphics.fill(x + col, y + row, x + col + 1, y + row + 1, color);
+            }
+        }
+    }
+
+    // ==========================================================================
+    // Helpers
+    // ==========================================================================
+
+    private void drawSectionLabel(GuiGraphics graphics, String key, int x, int y) {
+        drawScaledText(graphics, Component.translatable(key), x, y, MUTED, 0.5F, false);
+        int width = (int) (this.font.width(Component.translatable(key)) * 0.5F);
+        graphics.fill(x, y + 6, x + width, y + 7, 0x402C3036);
+    }
+
+    private void drawPanel(GuiGraphics graphics, int x, int y, int w, int h) {
+        graphics.fill(x, y, x + w, y + h, PANEL);
+        graphics.fillGradient(x + 1, y + 1, x + w - 1, y + h - 1, PANEL_GRADIENT_TOP, PANEL_GRADIENT_BOTTOM);
+        graphics.fill(x, y, x + w, y + 1, BORDER_LIGHT);
+        graphics.fill(x, y + h - 1, x + w, y + h, BORDER);
+        graphics.fill(x, y, x + 1, y + h, BORDER);
+        graphics.fill(x + w - 1, y, x + w, y + h, BORDER);
+    }
+
+    private static void outline(GuiGraphics graphics, int x, int y, int w, int h, int color) {
+        graphics.fill(x, y, x + w, y + 1, color);
+        graphics.fill(x, y + h - 1, x + w, y + h, color);
+        graphics.fill(x, y, x + 1, y + h, color);
+        graphics.fill(x + w - 1, y, x + w, y + h, color);
+    }
+
+    private static void drawCorners(GuiGraphics graphics, int x, int y, int w, int h, int length, int color) {
+        graphics.fill(x, y, x + length, y + 1, color);
+        graphics.fill(x, y, x + 1, y + length, color);
+        graphics.fill(x + w - length, y, x + w, y + 1, color);
+        graphics.fill(x + w - 1, y, x + w, y + length, color);
+        graphics.fill(x, y + h - 1, x + length, y + h, color);
+        graphics.fill(x, y + h - length, x + 1, y + h, color);
+        graphics.fill(x + w - length, y + h - 1, x + w, y + h, color);
+        graphics.fill(x + w - 1, y + h - length, x + w, y + h, color);
+    }
+
+    private void drawScaledText(GuiGraphics graphics, Component text, float x, float y, int color, float scale, boolean shadow) {
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(x, y, 0.0F);
+        pose.scale(scale, scale, 1.0F);
+        graphics.drawString(this.font, text, 0, 0, color, shadow);
+        pose.popPose();
+    }
+
+    private void drawScaledCenteredText(GuiGraphics graphics, Component text, float centerX, float y, int color, float scale) {
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(centerX, y, 0.0F);
+        pose.scale(scale, scale, 1.0F);
+        graphics.drawString(this.font, text, -this.font.width(text) / 2, 0, color, false);
+        pose.popPose();
+    }
+
+    private String fit(String text, int maxWidth) {
+        if (this.font.width(text) <= maxWidth * 2) {
+            return text;
+        }
+        String result = text;
+        while (!result.isEmpty() && this.font.width(result + "…") > maxWidth * 2) {
+            result = result.substring(0, result.length() - 1);
+        }
+        return result + "…";
+    }
+
+    @Nullable
+    private Slot slotAt(double mouseX, double mouseY) {
+        double mx = this.designX(mouseX);
+        double my = this.designY(mouseY);
+        for (Slot slot : this.menu.slots) {
+            if (slot.isActive() && mx >= slot.x - 1 && mx < slot.x + 17 && my >= slot.y - 1 && my < slot.y + 17) {
+                return slot;
+            }
+        }
+        return null;
+    }
+
+    // ==========================================================================
+    // Input
+    // ==========================================================================
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        double mx = this.designX(mouseX);
+        double my = this.designY(mouseY);
+        if (button == 0 && mx >= CLOSE_X && mx < CLOSE_X + CLOSE_W
+                && my >= CLOSE_Y && my < CLOSE_Y + CLOSE_H) {
+            this.onClose();
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    protected boolean isHovering(int x, int y, int width, int height, double mouseX, double mouseY) {
+        double mx = this.designX(mouseX);
+        double my = this.designY(mouseY);
+        return mx >= x - 1 && mx < x + width + 1 && my >= y - 1 && my < y + height + 1;
+    }
+
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int mouseButton) {
+        double mx = this.designX(mouseX);
+        double my = this.designY(mouseY);
+        return mx < 0 || my < 0 || mx >= MenuLayout.DESIGN_WIDTH || my >= MenuLayout.DESIGN_HEIGHT;
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}
