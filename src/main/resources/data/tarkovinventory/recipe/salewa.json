@@ -1,0 +1,13 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "tarkovinventory:car_medkit" },
+    { "item": "minecraft:white_wool" },
+    { "item": "minecraft:string" }
+  ],
+  "result": {
+    "id": "tarkovinventory:salewa",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "tarkovinventory:afak" },
+    { "item": "minecraft:leather" },
+    { "item": "minecraft:gold_ingot" }
+  ],
+  "result": {
+    "id": "tarkovinventory:grizzly",
+    "count": 1
+  }
+}

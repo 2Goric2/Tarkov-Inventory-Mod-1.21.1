@@ -1,0 +1,13 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "tarkovinventory:cms" },
+    { "item": "minecraft:gold_ingot" },
+    { "item": "minecraft:leather" }
+  ],
+  "result": {
+    "id": "tarkovinventory:surv12",
+    "count": 1
+  }
+}

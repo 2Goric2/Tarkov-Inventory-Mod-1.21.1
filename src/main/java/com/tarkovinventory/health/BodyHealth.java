@@ -52,6 +52,7 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
     private int tunnelTicks;
     private int painTicks;
     private byte painLevel;
+    private int painkillerTicks;
     private int poisonTicks;
     private byte poisonLevel;
 
@@ -140,6 +141,10 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
         return this.painTicks;
     }
 
+    public int painkillerTicks() {
+        return this.painkillerTicks;
+    }
+
     public int poisonLevel() {
         return this.poisonLevel;
     }
@@ -159,7 +164,8 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
 
     public boolean isPristine() {
         if (this.blindnessTicks > 0 || this.tremorTicks > 0 || this.tunnelTicks > 0
-                || this.painTicks > 0 || this.painLevel > 0 || this.poisonTicks > 0 || this.poisonLevel > 0) {
+                || this.painTicks > 0 || this.painLevel > 0 || this.painkillerTicks > 0
+                || this.poisonTicks > 0 || this.poisonLevel > 0) {
             return false;
         }
         for (int i = 0; i < PART_COUNT; i++) {
@@ -186,6 +192,7 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
         this.tunnelTicks = 0;
         this.painTicks = 0;
         this.painLevel = 0;
+        this.painkillerTicks = 0;
         this.poisonTicks = 0;
         this.poisonLevel = 0;
         this.regenCooldown = 0;
@@ -208,6 +215,7 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
         this.tunnelTicks = other.tunnelTicks;
         this.painTicks = other.painTicks;
         this.painLevel = other.painLevel;
+        this.painkillerTicks = other.painkillerTicks;
         this.poisonTicks = other.poisonTicks;
         this.poisonLevel = other.poisonLevel;
         this.regenCooldown = other.regenCooldown;
@@ -392,6 +400,53 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
         return true;
     }
 
+    /** Applies a painkiller: pain is suppressed while the timer runs. */
+    public void relievePain(int ticks) {
+        if (ticks > 0) {
+            this.painkillerTicks = Math.max(this.painkillerTicks, ticks);
+            this.painLevel = 0;
+            this.dirty = true;
+        }
+    }
+
+    /** Clears the strongest fracture. Returns true when a fracture was treated. */
+    public boolean cureFracture() {
+        for (BodyPart part : BodyPart.values()) {
+            if (part.isLimb() && this.fractureTicks[part.ordinal()] > 0) {
+                this.fractureTicks[part.ordinal()] = 0;
+                this.dirty = true;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Clears poisoning. */
+    public void curePoison() {
+        this.poisonTicks = 0;
+        this.poisonLevel = 0;
+        this.dirty = true;
+    }
+
+    /**
+     * Repairs one destroyed limb to a random condition between the two ratios.
+     * Returns true when a destroyed limb was found.
+     */
+    public boolean surgeryRestore(ServerPlayer player, float minRatio, float maxRatio) {
+        for (BodyPart part : BodyPart.values()) {
+            if (part.isLimb() && this.hp[part.ordinal()] <= 0.0F) {
+                float ratio = minRatio + player.getRandom().nextFloat() * (maxRatio - minRatio);
+                this.hp[part.ordinal()] = Mth.clamp(MAX_PART_HP * ratio, 1.0F, MAX_PART_HP);
+                this.bleedLevel[part.ordinal()] = 0;
+                this.bleedTicks[part.ordinal()] = 0;
+                this.fractureTicks[part.ordinal()] = 0;
+                this.dirty = true;
+                return true;
+            }
+        }
+        return false;
+    }
+
     // ==========================================================================
     // Server tick
     // ==========================================================================
@@ -439,6 +494,9 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
         }
         if (this.painTicks > 0) {
             this.painTicks--;
+        }
+        if (this.painkillerTicks > 0) {
+            this.painkillerTicks--;
         }
         if (this.poisonTicks > 0) {
             this.poisonTicks--;
@@ -528,6 +586,11 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
     }
 
     private void updatePain() {
+        if (this.painkillerTicks > 0) {
+            this.painLevel = 0;
+            return;
+        }
+
         float lowest = MAX_PART_HP;
         for (float value : this.hp) {
             lowest = Math.min(lowest, value);
@@ -691,6 +754,7 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
         tag.putInt("tunnel", this.tunnelTicks);
         tag.putInt("painTicks", this.painTicks);
         tag.putByte("painLevel", this.painLevel);
+        tag.putInt("painkiller", this.painkillerTicks);
         tag.putInt("poisonTicks", this.poisonTicks);
         tag.putByte("poisonLevel", this.poisonLevel);
         tag.putInt("regenCooldown", this.regenCooldown);
@@ -716,6 +780,7 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
         this.tunnelTicks = tag.getInt("tunnel");
         this.painTicks = tag.getInt("painTicks");
         this.painLevel = tag.getByte("painLevel");
+        this.painkillerTicks = tag.getInt("painkiller");
         this.poisonTicks = tag.getInt("poisonTicks");
         this.poisonLevel = tag.getByte("poisonLevel");
         this.regenCooldown = tag.getInt("regenCooldown");
@@ -738,6 +803,7 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
         buf.writeVarInt(this.tunnelTicks);
         buf.writeVarInt(this.painTicks);
         buf.writeByte(this.painLevel);
+        buf.writeVarInt(this.painkillerTicks);
         buf.writeVarInt(this.poisonTicks);
         buf.writeByte(this.poisonLevel);
     }
@@ -754,6 +820,7 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
         this.tunnelTicks = buf.readVarInt();
         this.painTicks = buf.readVarInt();
         this.painLevel = buf.readByte();
+        this.painkillerTicks = buf.readVarInt();
         this.poisonTicks = buf.readVarInt();
         this.poisonLevel = buf.readByte();
         this.dirty = false;

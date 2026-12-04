@@ -1,0 +1,12 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:sugar" },
+    { "item": "minecraft:white_dye" }
+  ],
+  "result": {
+    "id": "tarkovinventory:ibuprofen",
+    "count": 1
+  }
+}

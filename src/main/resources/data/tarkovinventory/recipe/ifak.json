@@ -1,0 +1,13 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "tarkovinventory:car_medkit" },
+    { "item": "minecraft:string" },
+    { "item": "minecraft:iron_ingot" }
+  ],
+  "result": {
+    "id": "tarkovinventory:ifak",
+    "count": 1
+  }
+}

@@ -6,6 +6,10 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * All gear/storage cells of a player. Slot indices are stable and are used by the menu.
+ *
+ * <p>Only the twelve equipment cells and the four pockets are stored for now.
+ * Rig, backpack and secure-container storage grids will be added when those
+ * items are actually equipped, so their cells are intentionally absent.</p>
  */
 public class EquipmentInventory extends ItemStackHandler {
     public static final int EQUIP_START = 0;
@@ -14,16 +18,7 @@ public class EquipmentInventory extends ItemStackHandler {
     public static final int POCKET_START = EQUIP_START + EQUIP_COUNT;
     public static final int POCKET_COUNT = 4;
 
-    public static final int RIG_START = POCKET_START + POCKET_COUNT;
-    public static final int RIG_COUNT = MenuLayout.RIG_GRID_COLS * MenuLayout.RIG_GRID_ROWS;
-
-    public static final int BACKPACK_START = RIG_START + RIG_COUNT;
-    public static final int BACKPACK_COUNT = MenuLayout.BACKPACK_GRID_COLS * MenuLayout.BACKPACK_GRID_ROWS;
-
-    public static final int CONTAINER_START = BACKPACK_START + BACKPACK_COUNT;
-    public static final int CONTAINER_COUNT = MenuLayout.CONTAINER_GRID_COLS * MenuLayout.CONTAINER_GRID_ROWS;
-
-    public static final int TOTAL = CONTAINER_START + CONTAINER_COUNT;
+    public static final int TOTAL = POCKET_START + POCKET_COUNT;
 
     private static final SlotKind[] KINDS = new SlotKind[TOTAL];
 
@@ -44,9 +39,6 @@ public class EquipmentInventory extends ItemStackHandler {
         };
         System.arraycopy(equipment, 0, KINDS, EQUIP_START, EQUIP_COUNT);
         Arrays.fill(KINDS, POCKET_START, POCKET_START + POCKET_COUNT, SlotKind.POCKET);
-        Arrays.fill(KINDS, RIG_START, RIG_START + RIG_COUNT, SlotKind.RIG_STORAGE);
-        Arrays.fill(KINDS, BACKPACK_START, BACKPACK_START + BACKPACK_COUNT, SlotKind.BACKPACK_STORAGE);
-        Arrays.fill(KINDS, CONTAINER_START, CONTAINER_START + CONTAINER_COUNT, SlotKind.CONTAINER_STORAGE);
     }
 
     public EquipmentInventory() {

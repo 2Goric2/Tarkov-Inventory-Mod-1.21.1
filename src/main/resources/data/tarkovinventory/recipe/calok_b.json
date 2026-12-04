@@ -1,0 +1,13 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "tarkovinventory:esmarch_tourniquet" },
+    { "item": "minecraft:iron_ingot" },
+    { "item": "minecraft:slime_ball" }
+  ],
+  "result": {
+    "id": "tarkovinventory:calok_b",
+    "count": 1
+  }
+}

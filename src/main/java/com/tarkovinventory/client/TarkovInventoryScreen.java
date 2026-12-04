@@ -53,8 +53,6 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
     private float uiScale = 1.0F;
     private int uiX;
     private int uiY;
-    @Nullable
-    private BodyPart hoveredBodyPart;
 
     public TarkovInventoryScreen(TarkovInventoryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -103,7 +101,6 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
 
         Slot hovered = this.slotAt(mouseX, mouseY);
         this.hoveredSlot = hovered;
-        this.hoveredBodyPart = null;
 
         PoseStack pose = graphics.pose();
         pose.pushPose();
@@ -119,16 +116,12 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         this.drawHover(graphics, hovered);
         this.drawCharacterSummary(graphics);
         this.drawStats(graphics);
-        this.drawHealthBar(graphics, designMouseX, designMouseY);
 
         pose.popPose();
 
         ItemStack carried = this.menu.getCarried();
         if (hovered != null && hovered.hasItem() && carried.isEmpty()) {
             graphics.renderTooltip(this.font, hovered.getItem(), mouseX, mouseY);
-        }
-        if (this.hoveredBodyPart != null) {
-            this.renderBodyTooltip(graphics, mouseX, mouseY);
         }
         if (!carried.isEmpty()) {
             graphics.renderItem(carried, mouseX - 8, mouseY - 8);
@@ -214,17 +207,13 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         int h = MenuLayout.RIGHT_H;
         drawPanel(graphics, x, y, w, h);
 
-        drawSectionLabel(graphics, "gui.tarkovinventory.section.rig", 210, 39);
-        drawSectionLabel(graphics, "gui.tarkovinventory.section.pockets", 338, 39);
-        drawSectionLabel(graphics, "gui.tarkovinventory.section.container", 424, 39);
-        drawSectionLabel(graphics, "gui.tarkovinventory.section.backpack", 210, 95);
-        drawSectionLabel(graphics, "gui.tarkovinventory.section.inventory", 210, 169);
-        drawSectionLabel(graphics, "gui.tarkovinventory.section.hotbar", 210, 235);
+        drawSectionLabel(graphics, "gui.tarkovinventory.section.pockets", 210, 39);
+        drawSectionLabel(graphics, "gui.tarkovinventory.section.inventory", 210, 79);
+        drawSectionLabel(graphics, "gui.tarkovinventory.section.hotbar", 210, 161);
 
         // separators
-        graphics.fill(x + 6, 90, x + w - 6, 91, 0x6630343A);
-        graphics.fill(x + 6, 164, x + w - 6, 165, 0x6630343A);
-        graphics.fill(x + 6, 232, x + w - 6, 233, 0x6630343A);
+        graphics.fill(x + 6, 74, x + 180, 75, 0x6630343A);
+        graphics.fill(x + 6, 156, x + 180, 157, 0x6630343A);
     }
 
     private void drawSlotFrames(GuiGraphics graphics, @Nullable Slot hovered) {
@@ -278,16 +267,16 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
     }
 
     private void drawCharacterSummary(GuiGraphics graphics) {
-        int x = 362;
-        int y = 100;
-        graphics.fill(x, y, 486, 164, 0x40000000);
-        outline(graphics, x, y, 124, 64, 0x662C3036);
-        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.loadout"), x + 6, y + 4, ACCENT_DARK, 0.5F, false);
+        int x = 378;
+        int y = 96;
+        graphics.fill(x, y, 486, 158, 0x40000000);
+        outline(graphics, x, y, 108, 62, 0x662C3036);
+        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.loadout"), x + 5, y + 4, ACCENT_DARK, 0.5F, false);
 
-        drawGearLine(graphics, "gui.tarkovinventory.slot.weapon_primary", this.menu.getSlot(3).getItem(), x + 6, y + 16);
-        drawGearLine(graphics, "gui.tarkovinventory.slot.weapon_secondary", this.menu.getSlot(4).getItem(), x + 6, y + 28);
-        drawGearLine(graphics, "gui.tarkovinventory.slot.backpack", this.menu.getSlot(5).getItem(), x + 6, y + 40);
-        drawGearLine(graphics, "gui.tarkovinventory.slot.rig", this.menu.getSlot(6).getItem(), x + 6, y + 52);
+        drawGearLine(graphics, "gui.tarkovinventory.slot.weapon_primary", this.menu.getSlot(3).getItem(), x + 5, y + 15);
+        drawGearLine(graphics, "gui.tarkovinventory.slot.weapon_secondary", this.menu.getSlot(4).getItem(), x + 5, y + 26);
+        drawGearLine(graphics, "gui.tarkovinventory.slot.backpack", this.menu.getSlot(5).getItem(), x + 5, y + 37);
+        drawGearLine(graphics, "gui.tarkovinventory.slot.rig", this.menu.getSlot(6).getItem(), x + 5, y + 48);
     }
 
     private void drawGearLine(GuiGraphics graphics, String labelKey, ItemStack stack, int x, int y) {
@@ -303,23 +292,23 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         if (player == null || body == null) {
             return;
         }
-        int x = 376;
-        int y = 168;
-        graphics.fill(x, y, 486, 266, 0x40000000);
-        outline(graphics, x, y, 110, 98, 0x662C3036);
+        int x = 378;
+        int y = 162;
+        graphics.fill(x, y, 486, 262, 0x40000000);
+        outline(graphics, x, y, 108, 100, 0x662C3036);
         drawScaledText(graphics, Component.translatable("gui.tarkovinventory.body_condition"),
-                x + 6, y + 4, ACCENT_DARK, 0.45F, false);
+                x + 5, y + 4, ACCENT_DARK, 0.45F, false);
 
         drawStatLine(graphics, "gui.tarkovinventory.total_hp",
                 Math.round(body.totalHp()) + " / " + Math.round(BodyHealth.MAX_PART_HP * BodyPart.values().length),
-                x + 6, y + 15, bodyColor(body.totalHp() / BodyPart.values().length));
+                x + 5, y + 15, bodyColor(body.totalHp() / BodyPart.values().length));
 
         String pain = body.painLevel() == 0
                 ? "—"
                 : Component.translatable(painKey(body.painLevel())).getString();
         int painColor = body.painLevel() >= 3 ? RED : body.painLevel() == 2 ? ORANGE
                 : body.painLevel() == 1 ? YELLOW : DIM;
-        drawStatLine(graphics, "gui.tarkovinventory.pain", pain, x + 6, y + 26, painColor);
+        drawStatLine(graphics, "gui.tarkovinventory.pain", pain, x + 5, y + 26, painColor);
 
         int bleedCount = 0;
         int strongestBleed = 0;
@@ -332,7 +321,7 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         String bleed = bleedCount == 0
                 ? "—"
                 : bleedCount + " (" + Component.translatable(levelKey(strongestBleed)).getString() + ")";
-        drawStatLine(graphics, "gui.tarkovinventory.bleeding", bleed, x + 6, y + 37,
+        drawStatLine(graphics, "gui.tarkovinventory.bleeding", bleed, x + 5, y + 37,
                 bleedCount == 0 ? DIM : RED);
 
         int fractures = 0;
@@ -342,84 +331,28 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
             }
         }
         drawStatLine(graphics, "gui.tarkovinventory.fractures",
-                fractures == 0 ? "—" : Integer.toString(fractures), x + 6, y + 48,
+                fractures == 0 ? "—" : Integer.toString(fractures), x + 5, y + 48,
                 fractures == 0 ? DIM : ORANGE);
 
         String poison = body.poisonLevel() == 0
                 ? "—"
                 : Component.translatable(levelKey(body.poisonLevel())).getString();
-        drawStatLine(graphics, "gui.tarkovinventory.poison", poison, x + 6, y + 59,
+        drawStatLine(graphics, "gui.tarkovinventory.poison", poison, x + 5, y + 59,
                 body.poisonLevel() == 0 ? DIM : GREEN);
 
         String other = otherDebuffs(body);
-        drawStatLine(graphics, "gui.tarkovinventory.other", this.fit(other, 50), x + 6, y + 70,
+        drawStatLine(graphics, "gui.tarkovinventory.other", this.fit(other, 50), x + 5, y + 70,
                 other.equals("—") ? DIM : TEXT);
 
         drawStatLine(graphics, "gui.tarkovinventory.armor", Integer.toString(player.getArmorValue()),
-                x + 6, y + 81, BLUE);
+                x + 5, y + 81, BLUE);
         drawStatLine(graphics, "gui.tarkovinventory.food", Integer.toString(player.getFoodData().getFoodLevel()),
-                x + 6, y + 92, GREEN);
+                x + 5, y + 92, GREEN);
     }
 
     private void drawStatLine(GuiGraphics graphics, String labelKey, String value, int x, int y, int valueColor) {
         drawScaledText(graphics, Component.translatable(labelKey), x, y, DIM, 0.45F, false);
         drawScaledText(graphics, Component.literal(value), x + 58, y, valueColor, 0.45F, false);
-    }
-
-    private void drawHealthBar(GuiGraphics graphics, int mouseX, int mouseY) {
-        BodyHealth body = this.bodyHealth();
-        if (body == null) {
-            return;
-        }
-
-        int x = MenuLayout.HEALTH_X;
-        int y = MenuLayout.HEALTH_Y;
-        int w = MenuLayout.HEALTH_W;
-        int h = MenuLayout.HEALTH_H;
-        drawPanel(graphics, x, y, w, h);
-
-        BodyPart[] parts = BodyPart.values();
-        int cellW = (w - 12) / parts.length;
-        for (int i = 0; i < parts.length; i++) {
-            BodyPart part = parts[i];
-            int px = x + 6 + i * cellW;
-            float hp = body.hp(part);
-            int color = bodyColor(hp);
-
-            drawScaledText(graphics, Component.translatable(part.shortKey()), px, y + 3, MUTED, 0.45F, false);
-            drawScaledText(graphics, Component.literal(Integer.toString(Math.round(hp))),
-                    px + 50, y + 3, color, 0.45F, false);
-
-            int barY = y + 13;
-            graphics.fill(px, barY, px + 68, barY + 4, 0xFF2A2E34);
-            graphics.fill(px, barY,
-                    px + (int) (68.0F * Mth.clamp(hp / BodyHealth.MAX_PART_HP, 0.0F, 1.0F)),
-                    barY + 4, color);
-
-            if (mouseX >= px && mouseX < px + 68 && mouseY >= y && mouseY < y + h) {
-                this.hoveredBodyPart = part;
-            }
-        }
-    }
-
-    private void renderBodyTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
-        BodyHealth body = this.bodyHealth();
-        if (body == null || this.hoveredBodyPart == null) {
-            return;
-        }
-        BodyPart part = this.hoveredBodyPart;
-        List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable(part.translationKey())
-                .append(": " + Math.round(body.hp(part)) + " / " + Math.round(BodyHealth.MAX_PART_HP)));
-        if (body.bleedLevel(part) > 0) {
-            lines.add(Component.translatable(body.bleedLevel(part) >= 2
-                    ? "debuff.tarkovinventory.bleeding_strong"
-                    : "debuff.tarkovinventory.bleeding_weak"));
-        }
-        if (body.isFractured(part)) {
-            lines.add(Component.translatable("debuff.tarkovinventory.fracture"));
-        }
-        graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
     }
 
     @Nullable

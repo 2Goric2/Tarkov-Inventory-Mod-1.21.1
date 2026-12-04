@@ -1,0 +1,13 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:sugar" },
+    { "item": "minecraft:gold_nugget" },
+    { "item": "minecraft:glowstone_dust" }
+  ],
+  "result": {
+    "id": "tarkovinventory:golden_star",
+    "count": 1
+  }
+}

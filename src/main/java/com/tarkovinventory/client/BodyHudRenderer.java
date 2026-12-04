@@ -1,46 +1,55 @@
 package com.tarkovinventory.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.tarkovinventory.ModAttachments;
 import com.tarkovinventory.TarkovInventoryMod;
 import com.tarkovinventory.health.BodyHealth;
 import com.tarkovinventory.health.BodyPart;
-import com.tarkovinventory.health.BodyHealth.DebuffView;
-import java.util.List;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
- * Compact body-condition HUD: six HP bars plus the strongest active debuffs.
- * It is hidden while a screen is open (the gear screen draws its own panel)
- * and in creative/spectator mode.
+ * Tarkov-style body condition HUD.
+ *
+ * <p>A small pixel-art silhouette in the top-left corner shows the six damage
+ * zones. Each zone is coloured by its condition: green (healthy), yellow
+ * (damaged), red (critical) and black (destroyed). Vanilla hearts, hunger,
+ * armour and the hotbar are hidden by this class; the hotbar is replaced by
+ * {@link TarkovHotbarRenderer}.</p>
  */
 @EventBusSubscriber(modid = TarkovInventoryMod.MODID, value = Dist.CLIENT)
 public final class BodyHudRenderer {
-    private static final int PANEL = 0xC0101214;
+    private static final int PANEL = 0xB0101214;
     private static final int BORDER = 0xFF2C3036;
     private static final int TEXT = 0xFFC9CDD2;
     private static final int MUTED = 0xFF7B8087;
-    private static final int GREEN = 0xFF7ED07E;
-    private static final int YELLOW = 0xFFE0C060;
-    private static final int RED = 0xFFE06060;
-    private static final int BLACK = 0xFF802020;
 
-    private static final int PANEL_W = 124;
-    private static final int PANEL_H = 128;
+    private static final int GREEN = 0xFF6E9C4E;
+    private static final int YELLOW = 0xFFD8B84A;
+    private static final int RED = 0xFFC0392B;
+    private static final int BLACK = 0xFF171717;
+
+    private static final int GREEN_DARK = 0xFF3F5C2C;
+    private static final int YELLOW_DARK = 0xFF7A6520;
+    private static final int RED_DARK = 0xFF6E1F18;
+    private static final int BLACK_DARK = 0xFF3A0E0E;
+
+    private static final int PANEL_W = 64;
+    private static final int PANEL_H = 96;
 
     private BodyHudRenderer() {
     }
 
-    @SubscribeEvent
-    public static void onRenderGui(RenderGuiEvent.Post event) {
+    /** Registered by {@link ClientSetup} as a GUI layer above the vanilla hotbar. */
+    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (player == null || minecraft.options.hideGui || minecraft.screen != null) {
@@ -51,67 +60,87 @@ public final class BodyHudRenderer {
         }
 
         BodyHealth body = player.getData(ModAttachments.BODY_HEALTH);
-        GuiGraphics graphics = event.getGuiGraphics();
-        int screenWidth = graphics.guiWidth();
-        int screenHeight = graphics.guiHeight();
-
-        drawPainOverlay(graphics, screenWidth, screenHeight, body, player);
+        drawPainOverlay(graphics, graphics.guiWidth(), graphics.guiHeight(), body, player);
 
         int x = 6;
-        int y = Math.max(6, screenHeight / 2 - PANEL_H / 2);
+        int y = 6;
         graphics.fill(x, y, x + PANEL_W, y + PANEL_H, PANEL);
         outline(graphics, x, y, PANEL_W, PANEL_H, BORDER);
+        graphics.fill(x + 1, y + 1, x + PANEL_W - 1, y + 2, 0x553C4148);
 
-        graphics.drawString(minecraft.font,
-                Component.translatable("gui.tarkovinventory.body_condition"),
-                x + 5, y + 5, MUTED, false);
+        graphics.drawString(minecraft.font, "BODY", x + 5, y + 4, MUTED, false);
 
-        int rowY = y + 17;
+        drawPart(graphics, x + 26, y + 15, 12, 11, body, BodyPart.HEAD);
+        drawPart(graphics, x + 22, y + 27, 20, 24, body, BodyPart.TORSO);
+        drawPart(graphics, x + 14, y + 27, 7, 22, body, BodyPart.LEFT_ARM);
+        drawPart(graphics, x + 43, y + 27, 7, 22, body, BodyPart.RIGHT_ARM);
+        drawPart(graphics, x + 23, y + 52, 8, 28, body, BodyPart.LEFT_LEG);
+        drawPart(graphics, x + 33, y + 52, 8, 28, body, BodyPart.RIGHT_LEG);
+
+        float total = body.totalHp();
+        int totalColor = colorFor(total / BodyHealth.MAX_PART_HP);
+        graphics.drawString(minecraft.font, Integer.toString(Math.round(total)),
+                x + 5, y + PANEL_H - 14, totalColor, false);
+
+        // Tiny status pips: bleeding (red), fracture (orange), pain (yellow).
+        int pipX = x + 38;
+        int pipY = y + PANEL_H - 13;
+        if (body.hasBleeding()) {
+            graphics.fill(pipX, pipY, pipX + 4, pipY + 4, RED);
+            pipX += 6;
+        }
+        boolean fracture = false;
         for (BodyPart part : BodyPart.values()) {
-            float hp = body.hp(part);
-            int color = colorFor(hp);
-            graphics.drawString(minecraft.font, Component.translatable(part.shortKey()),
-                    x + 5, rowY, TEXT, false);
-
-            int barX = x + 43;
-            int barW = 48;
-            graphics.fill(barX, rowY + 1, barX + barW, rowY + 5, 0xFF2A2E34);
-            graphics.fill(barX, rowY + 1,
-                    barX + (int) (barW * Mth.clamp(hp / BodyHealth.MAX_PART_HP, 0.0F, 1.0F)),
-                    rowY + 5, color);
-
-            graphics.drawString(minecraft.font, Component.literal(Integer.toString(Math.round(hp))),
-                    x + 96, rowY, color, false);
-            rowY += 11;
-        }
-
-        List<DebuffView> debuffs = body.activeDebuffs();
-        int debuffY = rowY + 4;
-        PoseStack pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(x + 5, debuffY, 0.0F);
-        pose.scale(0.7F, 0.7F, 1.0F);
-        if (debuffs.isEmpty()) {
-            graphics.drawString(minecraft.font,
-                    Component.translatable("gui.tarkovinventory.no_debuffs"),
-                    0, 0, GREEN, false);
-        } else {
-            int shown = Math.min(4, debuffs.size());
-            for (int i = 0; i < shown; i++) {
-                DebuffView debuff = debuffs.get(i);
-                Component text = Component.translatable(debuff.translationKey());
-                if (debuff.part() != null) {
-                    text = text.copy().append(" ").append(Component.translatable(debuff.part().shortKey()));
-                }
-                int color = debuff.severity() >= 3 ? RED : debuff.severity() == 2 ? 0xFFFF9040 : YELLOW;
-                graphics.drawString(minecraft.font, text, 0, i * 10, color, false);
-            }
-            if (debuffs.size() > shown) {
-                graphics.drawString(minecraft.font, Component.literal("+" + (debuffs.size() - shown)),
-                        0, shown * 10, MUTED, false);
+            if (body.isFractured(part)) {
+                fracture = true;
+                break;
             }
         }
-        pose.popPose();
+        if (fracture) {
+            graphics.fill(pipX, pipY, pipX + 4, pipY + 4, 0xFFFF9040);
+            pipX += 6;
+        }
+        if (body.painLevel() > 0) {
+            graphics.fill(pipX, pipY, pipX + 4, pipY + 4, YELLOW);
+        }
+    }
+
+    private static void drawPart(GuiGraphics graphics, int x, int y, int w, int h,
+                                 BodyHealth body, BodyPart part) {
+        float hp = body.hp(part);
+        int fill = colorFor(hp / BodyHealth.MAX_PART_HP);
+        int dark = darkFor(hp / BodyHealth.MAX_PART_HP);
+        // 1px dark outline keeps the silhouette readable on any background.
+        graphics.fill(x - 1, y - 1, x + w + 1, y + h + 1, dark);
+        graphics.fill(x, y, x + w, y + h, fill);
+        // Slight highlight on the left edge for the Minecraft pixel look.
+        graphics.fill(x, y, x + 1, y + h, 0x22FFFFFF);
+    }
+
+    private static int colorFor(float ratio) {
+        if (ratio <= 0.0F) {
+            return BLACK;
+        }
+        if (ratio < 0.30F) {
+            return RED;
+        }
+        if (ratio < 0.60F) {
+            return YELLOW;
+        }
+        return GREEN;
+    }
+
+    private static int darkFor(float ratio) {
+        if (ratio <= 0.0F) {
+            return BLACK_DARK;
+        }
+        if (ratio < 0.30F) {
+            return RED_DARK;
+        }
+        if (ratio < 0.60F) {
+            return YELLOW_DARK;
+        }
+        return GREEN_DARK;
     }
 
     private static void drawPainOverlay(GuiGraphics graphics, int width, int height,
@@ -134,23 +163,29 @@ public final class BodyHudRenderer {
         graphics.fill(width - thickness, 0, width, height, color);
     }
 
-    private static int colorFor(float hp) {
-        if (hp <= 0.0F) {
-            return BLACK;
-        }
-        if (hp < 30.0F) {
-            return RED;
-        }
-        if (hp < 60.0F) {
-            return YELLOW;
-        }
-        return GREEN;
-    }
-
     private static void outline(GuiGraphics graphics, int x, int y, int w, int h, int color) {
         graphics.fill(x, y, x + w, y + 1, color);
         graphics.fill(x, y + h - 1, x + w, y + h, color);
         graphics.fill(x, y, x + 1, y + h, color);
         graphics.fill(x + w - 1, y, x + w, y + h, color);
+    }
+
+    /**
+     * Hides the vanilla survival HUD elements that the Tarkov HUD replaces.
+     * Air bubbles, effects and chat are intentionally left alone.
+     */
+    @SubscribeEvent
+    public static void onRenderGuiLayer(RenderGuiLayerEvent.Pre event) {
+        ResourceLocation name = event.getName();
+        if (name.equals(VanillaGuiLayers.PLAYER_HEALTH)
+                || name.equals(VanillaGuiLayers.ARMOR_LEVEL)
+                || name.equals(VanillaGuiLayers.FOOD_LEVEL)
+                || name.equals(VanillaGuiLayers.EXPERIENCE_BAR)
+                || name.equals(VanillaGuiLayers.EXPERIENCE_LEVEL)
+                || name.equals(VanillaGuiLayers.HOTBAR)
+                || name.equals(VanillaGuiLayers.SELECTED_ITEM_NAME)
+                || name.equals(VanillaGuiLayers.JUMP_METER)) {
+            event.setCanceled(true);
+        }
     }
 }

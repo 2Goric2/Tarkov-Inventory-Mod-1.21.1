@@ -1,0 +1,13 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "tarkovinventory:aluminum_splint" },
+    { "item": "tarkovinventory:aluminum_splint" },
+    { "item": "tarkovinventory:aluminum_splint" }
+  ],
+  "result": {
+    "id": "tarkovinventory:tigzresq",
+    "count": 1
+  }
+}

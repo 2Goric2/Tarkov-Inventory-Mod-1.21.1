@@ -1,0 +1,13 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:leather" },
+    { "item": "minecraft:string" },
+    { "item": "minecraft:iron_ingot" }
+  ],
+  "result": {
+    "id": "tarkovinventory:esmarch_tourniquet",
+    "count": 1
+  }
+}

@@ -156,8 +156,7 @@ public final class BodyHealthEvents {
 
     /**
      * Field bandage: Shift + right click with paper stops the strongest bleed.
-     * This is intentionally a temporary treatment until proper medical items
-     * are added to the mod.
+     * Kept as a cheap emergency fallback alongside the dedicated medical items.
      */
     @SubscribeEvent
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {

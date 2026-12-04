@@ -1,0 +1,13 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:paper" },
+    { "item": "minecraft:white_wool" },
+    { "item": "minecraft:red_dye" }
+  ],
+  "result": {
+    "id": "tarkovinventory:ai2",
+    "count": 1
+  }
+}

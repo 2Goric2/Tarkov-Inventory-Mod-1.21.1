@@ -61,19 +61,7 @@ public class TarkovInventoryMenu extends AbstractContainerMenu {
                     MenuLayout.POCKET_X + i * 18, MenuLayout.POCKET_Y));
         }
 
-        // 18..29: tactical rig storage
-        this.addGrid(EquipmentInventory.RIG_START, MenuLayout.RIG_GRID_X, MenuLayout.RIG_GRID_Y,
-                MenuLayout.RIG_GRID_COLS, MenuLayout.RIG_GRID_ROWS, SlotKind.RIG_STORAGE);
-
-        // 30..53: backpack storage (8 x 3)
-        this.addGrid(EquipmentInventory.BACKPACK_START, MenuLayout.BACKPACK_GRID_X, MenuLayout.BACKPACK_GRID_Y,
-                MenuLayout.BACKPACK_GRID_COLS, MenuLayout.BACKPACK_GRID_ROWS, SlotKind.BACKPACK_STORAGE);
-
-        // 54..62: secure container storage
-        this.addGrid(EquipmentInventory.CONTAINER_START, MenuLayout.CONTAINER_GRID_X, MenuLayout.CONTAINER_GRID_Y,
-                MenuLayout.CONTAINER_GRID_COLS, MenuLayout.CONTAINER_GRID_ROWS, SlotKind.CONTAINER_STORAGE);
-
-        // 63..89: player main inventory
+        // 18..44: player main inventory
         for (int row = 0; row < MenuLayout.INV_ROWS; row++) {
             for (int col = 0; col < MenuLayout.INV_COLS; col++) {
                 this.addSlot(new Slot(this.playerInventory, 9 + col + row * 9,
@@ -81,7 +69,7 @@ public class TarkovInventoryMenu extends AbstractContainerMenu {
             }
         }
 
-        // 90..98: hotbar
+        // 45..53: hotbar
         for (int col = 0; col < MenuLayout.HOTBAR_COLS; col++) {
             this.addSlot(new Slot(this.playerInventory, col,
                     MenuLayout.HOTBAR_X + col * 18, MenuLayout.HOTBAR_Y));
@@ -91,15 +79,6 @@ public class TarkovInventoryMenu extends AbstractContainerMenu {
     private int addGear(int menuIndex, int handlerIndex, SlotKind kind, int x, int y) {
         this.addSlot(new GearSlot(this.equipment, handlerIndex, kind, x, y));
         return menuIndex + 1;
-    }
-
-    private void addGrid(int handlerStart, int x, int y, int cols, int rows, SlotKind kind) {
-        for (int row = 0; row < rows; row++) {
-            for (int col = 0; col < cols; col++) {
-                int handlerIndex = handlerStart + col + row * cols;
-                this.addSlot(new GearSlot(this.equipment, handlerIndex, kind, x + col * 18, y + row * 18));
-            }
-        }
     }
 
     @Nullable
@@ -113,17 +92,8 @@ public class TarkovInventoryMenu extends AbstractContainerMenu {
         if (menuIndex >= MenuLayout.EQUIP_SLOT_INDEX && menuIndex < MenuLayout.POCKET_SLOT_INDEX) {
             return EquipmentInventory.kind(EquipmentInventory.EQUIP_START + (menuIndex - MenuLayout.EQUIP_SLOT_INDEX));
         }
-        if (menuIndex >= MenuLayout.POCKET_SLOT_INDEX && menuIndex < MenuLayout.RIG_SLOT_INDEX) {
+        if (menuIndex >= MenuLayout.POCKET_SLOT_INDEX && menuIndex < MenuLayout.INV_SLOT_INDEX) {
             return SlotKind.POCKET;
-        }
-        if (menuIndex >= MenuLayout.RIG_SLOT_INDEX && menuIndex < MenuLayout.BACKPACK_SLOT_INDEX) {
-            return SlotKind.RIG_STORAGE;
-        }
-        if (menuIndex >= MenuLayout.BACKPACK_SLOT_INDEX && menuIndex < MenuLayout.CONTAINER_SLOT_INDEX) {
-            return SlotKind.BACKPACK_STORAGE;
-        }
-        if (menuIndex >= MenuLayout.CONTAINER_SLOT_INDEX && menuIndex < MenuLayout.INV_SLOT_INDEX) {
-            return SlotKind.CONTAINER_STORAGE;
         }
         if (menuIndex >= MenuLayout.INV_SLOT_INDEX && menuIndex < MenuLayout.HOTBAR_SLOT_INDEX) {
             return SlotKind.PLAYER_INV;
@@ -184,10 +154,7 @@ public class TarkovInventoryMenu extends AbstractContainerMenu {
         }
         return this.moveItemStackTo(stack, MenuLayout.ARMOR_SLOT_INDEX, MenuLayout.ARMOR_SLOT_INDEX + 2, false)
                 || this.moveItemStackTo(stack, MenuLayout.EQUIP_SLOT_INDEX, MenuLayout.POCKET_SLOT_INDEX, false)
-                || this.moveItemStackTo(stack, MenuLayout.POCKET_SLOT_INDEX, MenuLayout.RIG_SLOT_INDEX, false)
-                || this.moveItemStackTo(stack, MenuLayout.RIG_SLOT_INDEX, MenuLayout.BACKPACK_SLOT_INDEX, false)
-                || this.moveItemStackTo(stack, MenuLayout.BACKPACK_SLOT_INDEX, MenuLayout.CONTAINER_SLOT_INDEX, false)
-                || this.moveItemStackTo(stack, MenuLayout.CONTAINER_SLOT_INDEX, MenuLayout.INV_SLOT_INDEX, false);
+                || this.moveItemStackTo(stack, MenuLayout.POCKET_SLOT_INDEX, MenuLayout.INV_SLOT_INDEX, false);
     }
 
     @Override

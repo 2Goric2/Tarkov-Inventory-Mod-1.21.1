@@ -1,0 +1,12 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "tarkovinventory:ifak" },
+    { "item": "minecraft:iron_ingot" }
+  ],
+  "result": {
+    "id": "tarkovinventory:afak",
+    "count": 1
+  }
+}

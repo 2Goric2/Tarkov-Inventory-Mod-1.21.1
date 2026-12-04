@@ -1,0 +1,14 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:glass" },
+    { "item": "minecraft:redstone" },
+    { "item": "minecraft:iron_ingot" },
+    { "item": "minecraft:gold_nugget" }
+  ],
+  "result": {
+    "id": "tarkovinventory:ledx",
+    "count": 1
+  }
+}

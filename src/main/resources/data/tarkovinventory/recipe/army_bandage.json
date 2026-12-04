@@ -1,0 +1,12 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "tarkovinventory:sterile_bandage" },
+    { "item": "tarkovinventory:sterile_bandage" }
+  ],
+  "result": {
+    "id": "tarkovinventory:army_bandage",
+    "count": 1
+  }
+}

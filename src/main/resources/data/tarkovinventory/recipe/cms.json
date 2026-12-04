@@ -1,0 +1,13 @@
+﻿{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:iron_ingot" },
+    { "item": "minecraft:string" },
+    { "item": "minecraft:paper" }
+  ],
+  "result": {
+    "id": "tarkovinventory:cms",
+    "count": 1
+  }
+}
