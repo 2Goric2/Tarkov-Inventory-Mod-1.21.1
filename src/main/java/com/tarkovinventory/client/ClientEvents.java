@@ -21,6 +21,14 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onScreenOpening(ScreenEvent.Opening event) {
         if (event.getNewScreen() instanceof InventoryScreen) {
+            // Creative players keep the vanilla/creative inventory. The Tarkov
+            // screen is a survival-oriented gear screen and must not replace it.
+            if (Minecraft.getInstance().player != null
+                    && (Minecraft.getInstance().player.isCreative()
+                    || Minecraft.getInstance().player.isSpectator())) {
+                return;
+            }
+
             // The menu must be created by the server (it owns the player's data attachment),
             // so block the vanilla screen and ask the server for ours instead.
             event.setNewScreen(null);

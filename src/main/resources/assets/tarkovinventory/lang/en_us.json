@@ -39,5 +39,42 @@
   "gui.tarkovinventory.slot.backpack_storage": "BACKPACK",
   "gui.tarkovinventory.slot.container_storage": "CONTAINER",
   "gui.tarkovinventory.slot.player_inv": "INVENTORY",
-  "gui.tarkovinventory.slot.hotbar": "HOTBAR"
+  "gui.tarkovinventory.slot.hotbar": "HOTBAR",
+
+  "gui.tarkovinventory.body_condition": "BODY CONDITION",
+  "gui.tarkovinventory.total_hp": "TOTAL HP",
+  "gui.tarkovinventory.pain": "PAIN",
+  "gui.tarkovinventory.bleeding": "BLEEDING",
+  "gui.tarkovinventory.fractures": "FRACTURES",
+  "gui.tarkovinventory.poison": "POISONING",
+  "gui.tarkovinventory.other": "OTHER",
+  "gui.tarkovinventory.no_debuffs": "NORMAL",
+  "gui.tarkovinventory.level_weak": "weak",
+  "gui.tarkovinventory.level_strong": "strong",
+
+  "body.tarkovinventory.head": "Head",
+  "body.tarkovinventory.torso": "Torso",
+  "body.tarkovinventory.left_arm": "Left arm",
+  "body.tarkovinventory.right_arm": "Right arm",
+  "body.tarkovinventory.left_leg": "Left leg",
+  "body.tarkovinventory.right_leg": "Right leg",
+  "body.tarkovinventory.short.head": "HEAD",
+  "body.tarkovinventory.short.torso": "TORSO",
+  "body.tarkovinventory.short.left_arm": "L.ARM",
+  "body.tarkovinventory.short.right_arm": "R.ARM",
+  "body.tarkovinventory.short.left_leg": "L.LEG",
+  "body.tarkovinventory.short.right_leg": "R.LEG",
+
+  "debuff.tarkovinventory.fracture": "Fracture",
+  "debuff.tarkovinventory.bleeding_weak": "Bleeding (weak)",
+  "debuff.tarkovinventory.bleeding_strong": "Bleeding (strong)",
+  "debuff.tarkovinventory.blindness": "Blindness",
+  "debuff.tarkovinventory.tremor": "Tremor",
+  "debuff.tarkovinventory.tunnel_syndrome": "Tunnel syndrome",
+  "debuff.tarkovinventory.pain_weak": "Pain (weak)",
+  "debuff.tarkovinventory.pain_medium": "Pain (medium)",
+  "debuff.tarkovinventory.pain_strong": "Pain (strong)",
+  "debuff.tarkovinventory.poisoning": "Poisoning",
+
+  "message.tarkovinventory.bandage_used": "Bleeding stopped"
 }

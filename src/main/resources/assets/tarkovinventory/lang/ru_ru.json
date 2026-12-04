@@ -39,5 +39,42 @@
   "gui.tarkovinventory.slot.backpack_storage": "РЮКЗАК",
   "gui.tarkovinventory.slot.container_storage": "КОНТЕЙНЕР",
   "gui.tarkovinventory.slot.player_inv": "ИНВЕНТАРЬ",
-  "gui.tarkovinventory.slot.hotbar": "ХОТБАР"
+  "gui.tarkovinventory.slot.hotbar": "ХОТБАР",
+
+  "gui.tarkovinventory.body_condition": "СОСТОЯНИЕ ТЕЛА",
+  "gui.tarkovinventory.total_hp": "ОБЩЕЕ ХП",
+  "gui.tarkovinventory.pain": "БОЛЬ",
+  "gui.tarkovinventory.bleeding": "КРОВОТЕК",
+  "gui.tarkovinventory.fractures": "ПЕРЕЛОМЫ",
+  "gui.tarkovinventory.poison": "ОТРАВЛЕНИЕ",
+  "gui.tarkovinventory.other": "ПРОЧЕЕ",
+  "gui.tarkovinventory.no_debuffs": "НОРМА",
+  "gui.tarkovinventory.level_weak": "слабое",
+  "gui.tarkovinventory.level_strong": "сильное",
+
+  "body.tarkovinventory.head": "Голова",
+  "body.tarkovinventory.torso": "Туловище",
+  "body.tarkovinventory.left_arm": "Левая рука",
+  "body.tarkovinventory.right_arm": "Правая рука",
+  "body.tarkovinventory.left_leg": "Левая нога",
+  "body.tarkovinventory.right_leg": "Правая нога",
+  "body.tarkovinventory.short.head": "ГОЛ",
+  "body.tarkovinventory.short.torso": "ТУЛ",
+  "body.tarkovinventory.short.left_arm": "Л.РУК",
+  "body.tarkovinventory.short.right_arm": "П.РУК",
+  "body.tarkovinventory.short.left_leg": "Л.НОГ",
+  "body.tarkovinventory.short.right_leg": "П.НОГ",
+
+  "debuff.tarkovinventory.fracture": "Перелом",
+  "debuff.tarkovinventory.bleeding_weak": "Кровотечение (слабое)",
+  "debuff.tarkovinventory.bleeding_strong": "Кровотечение (сильное)",
+  "debuff.tarkovinventory.blindness": "Слепота",
+  "debuff.tarkovinventory.tremor": "Тремор",
+  "debuff.tarkovinventory.tunnel_syndrome": "Туннельный синдром",
+  "debuff.tarkovinventory.pain_weak": "Боль (слабая)",
+  "debuff.tarkovinventory.pain_medium": "Боль (средняя)",
+  "debuff.tarkovinventory.pain_strong": "Боль (сильная)",
+  "debuff.tarkovinventory.poisoning": "Отравление",
+
+  "message.tarkovinventory.bandage_used": "Кровотечение остановлено"
 }

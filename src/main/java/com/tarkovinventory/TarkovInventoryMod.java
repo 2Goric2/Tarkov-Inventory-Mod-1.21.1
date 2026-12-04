@@ -10,7 +10,8 @@ import org.slf4j.Logger;
  * Tarkov Inventory - a Tarkov-style gear screen for NeoForge 1.21.1.
  *
  * <p>Gear is stored in a per-player data attachment, so it survives world reloads and death
- * (the attachment is registered with {@code copyOnDeath()}).</p>
+ * (the attachment is registered with {@code copyOnDeath()}). Body health is a
+ * separate six-zone attachment that resets on death and in creative/spectator.</p>
  */
 @Mod(TarkovInventoryMod.MODID)
 public class TarkovInventoryMod {

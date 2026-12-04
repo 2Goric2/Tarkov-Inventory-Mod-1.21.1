@@ -1,5 +1,6 @@
 package com.tarkovinventory.network;
 
+import com.tarkovinventory.ModNetwork;
 import com.tarkovinventory.TarkovInventoryMod;
 import com.tarkovinventory.TarkovInventoryMenu;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -30,9 +31,14 @@ public record OpenInventoryPayload() implements CustomPacketPayload {
     public static void handle(OpenInventoryPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) {
+                // Creative and spectator keep the normal inventory.
+                if (player.isCreative() || player.isSpectator()) {
+                    return;
+                }
                 player.openMenu(new SimpleMenuProvider(
                         (containerId, inventory, p) -> new TarkovInventoryMenu(containerId, inventory),
                         Component.translatable("gui.tarkovinventory.title")));
+                ModNetwork.syncBodyHealth(player);
             }
         });
     }

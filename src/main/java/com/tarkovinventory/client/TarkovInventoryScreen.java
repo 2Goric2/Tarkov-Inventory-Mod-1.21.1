@@ -2,8 +2,13 @@ package com.tarkovinventory.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.tarkovinventory.MenuLayout;
+import com.tarkovinventory.ModAttachments;
 import com.tarkovinventory.SlotKind;
 import com.tarkovinventory.TarkovInventoryMenu;
+import com.tarkovinventory.health.BodyHealth;
+import com.tarkovinventory.health.BodyPart;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -36,6 +41,8 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
     private static final int RED = 0xFFD24545;
     private static final int GREEN = 0xFF8FAE72;
     private static final int BLUE = 0xFF7C9FBF;
+    private static final int YELLOW = 0xFFE0C060;
+    private static final int ORANGE = 0xFFFF9040;
 
     // --- header close button (design coords) ----------------------------------
     private static final int CLOSE_X = MenuLayout.HEADER_X + MenuLayout.HEADER_W - 62;
@@ -43,18 +50,11 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
     private static final int CLOSE_W = 56;
     private static final int CLOSE_H = 11;
 
-    private static final String[] HEART = {
-            ".XX.XX.",
-            "XXXXXXX",
-            "XXXXXXX",
-            ".XXXXX.",
-            "..XXX..",
-            "...X..."
-    };
-
     private float uiScale = 1.0F;
     private int uiX;
     private int uiY;
+    @Nullable
+    private BodyPart hoveredBodyPart;
 
     public TarkovInventoryScreen(TarkovInventoryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -103,6 +103,7 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
 
         Slot hovered = this.slotAt(mouseX, mouseY);
         this.hoveredSlot = hovered;
+        this.hoveredBodyPart = null;
 
         PoseStack pose = graphics.pose();
         pose.pushPose();
@@ -118,13 +119,16 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         this.drawHover(graphics, hovered);
         this.drawCharacterSummary(graphics);
         this.drawStats(graphics);
-        this.drawHealthBar(graphics);
+        this.drawHealthBar(graphics, designMouseX, designMouseY);
 
         pose.popPose();
 
         ItemStack carried = this.menu.getCarried();
         if (hovered != null && hovered.hasItem() && carried.isEmpty()) {
             graphics.renderTooltip(this.font, hovered.getItem(), mouseX, mouseY);
+        }
+        if (this.hoveredBodyPart != null) {
+            this.renderBodyTooltip(graphics, mouseX, mouseY);
         }
         if (!carried.isEmpty()) {
             graphics.renderItem(carried, mouseX - 8, mouseY - 8);
@@ -295,29 +299,76 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
 
     private void drawStats(GuiGraphics graphics) {
         Player player = this.minecraft == null ? null : this.minecraft.player;
-        if (player == null) {
+        BodyHealth body = this.bodyHealth();
+        if (player == null || body == null) {
             return;
         }
         int x = 376;
-        int y = 170;
-        graphics.fill(x, y, 486, 238, 0x40000000);
-        outline(graphics, x, y, 110, 68, 0x662C3036);
-        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.status"), x + 6, y + 4, ACCENT_DARK, 0.5F, false);
+        int y = 168;
+        graphics.fill(x, y, 486, 266, 0x40000000);
+        outline(graphics, x, y, 110, 98, 0x662C3036);
+        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.body_condition"),
+                x + 6, y + 4, ACCENT_DARK, 0.45F, false);
 
-        drawStatLine(graphics, "gui.tarkovinventory.health", (int) Math.ceil(player.getHealth()) + " / " + (int) player.getMaxHealth(), x + 6, y + 16, RED);
-        drawStatLine(graphics, "gui.tarkovinventory.armor", Integer.toString(player.getArmorValue()), x + 6, y + 28, BLUE);
-        drawStatLine(graphics, "gui.tarkovinventory.food", Integer.toString(player.getFoodData().getFoodLevel()), x + 6, y + 40, GREEN);
-        drawStatLine(graphics, "gui.tarkovinventory.level", Integer.toString(player.experienceLevel), x + 6, y + 52, ACCENT);
+        drawStatLine(graphics, "gui.tarkovinventory.total_hp",
+                Math.round(body.totalHp()) + " / " + Math.round(BodyHealth.MAX_PART_HP * BodyPart.values().length),
+                x + 6, y + 15, bodyColor(body.totalHp() / BodyPart.values().length));
+
+        String pain = body.painLevel() == 0
+                ? "—"
+                : Component.translatable(painKey(body.painLevel())).getString();
+        int painColor = body.painLevel() >= 3 ? RED : body.painLevel() == 2 ? ORANGE
+                : body.painLevel() == 1 ? YELLOW : DIM;
+        drawStatLine(graphics, "gui.tarkovinventory.pain", pain, x + 6, y + 26, painColor);
+
+        int bleedCount = 0;
+        int strongestBleed = 0;
+        for (BodyPart part : BodyPart.values()) {
+            if (body.bleedLevel(part) > 0) {
+                bleedCount++;
+                strongestBleed = Math.max(strongestBleed, body.bleedLevel(part));
+            }
+        }
+        String bleed = bleedCount == 0
+                ? "—"
+                : bleedCount + " (" + Component.translatable(levelKey(strongestBleed)).getString() + ")";
+        drawStatLine(graphics, "gui.tarkovinventory.bleeding", bleed, x + 6, y + 37,
+                bleedCount == 0 ? DIM : RED);
+
+        int fractures = 0;
+        for (BodyPart part : BodyPart.values()) {
+            if (body.isFractured(part)) {
+                fractures++;
+            }
+        }
+        drawStatLine(graphics, "gui.tarkovinventory.fractures",
+                fractures == 0 ? "—" : Integer.toString(fractures), x + 6, y + 48,
+                fractures == 0 ? DIM : ORANGE);
+
+        String poison = body.poisonLevel() == 0
+                ? "—"
+                : Component.translatable(levelKey(body.poisonLevel())).getString();
+        drawStatLine(graphics, "gui.tarkovinventory.poison", poison, x + 6, y + 59,
+                body.poisonLevel() == 0 ? DIM : GREEN);
+
+        String other = otherDebuffs(body);
+        drawStatLine(graphics, "gui.tarkovinventory.other", this.fit(other, 50), x + 6, y + 70,
+                other.equals("—") ? DIM : TEXT);
+
+        drawStatLine(graphics, "gui.tarkovinventory.armor", Integer.toString(player.getArmorValue()),
+                x + 6, y + 81, BLUE);
+        drawStatLine(graphics, "gui.tarkovinventory.food", Integer.toString(player.getFoodData().getFoodLevel()),
+                x + 6, y + 92, GREEN);
     }
 
     private void drawStatLine(GuiGraphics graphics, String labelKey, String value, int x, int y, int valueColor) {
-        drawScaledText(graphics, Component.translatable(labelKey), x, y, DIM, 0.5F, false);
-        drawScaledText(graphics, Component.literal(value), x + 58, y, valueColor, 0.5F, false);
+        drawScaledText(graphics, Component.translatable(labelKey), x, y, DIM, 0.45F, false);
+        drawScaledText(graphics, Component.literal(value), x + 58, y, valueColor, 0.45F, false);
     }
 
-    private void drawHealthBar(GuiGraphics graphics) {
-        Player player = this.minecraft == null ? null : this.minecraft.player;
-        if (player == null) {
+    private void drawHealthBar(GuiGraphics graphics, int mouseX, int mouseY) {
+        BodyHealth body = this.bodyHealth();
+        if (body == null) {
             return;
         }
 
@@ -327,54 +378,94 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         int h = MenuLayout.HEALTH_H;
         drawPanel(graphics, x, y, w, h);
 
-        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.health"),
-                x + 7, y + 6, MUTED, 0.5F, false);
+        BodyPart[] parts = BodyPart.values();
+        int cellW = (w - 12) / parts.length;
+        for (int i = 0; i < parts.length; i++) {
+            BodyPart part = parts[i];
+            int px = x + 6 + i * cellW;
+            float hp = body.hp(part);
+            int color = bodyColor(hp);
 
-        float maxHealth = player.getMaxHealth();
-        float health = player.getHealth();
-        float perHeart = maxHealth / 10.0F;
-        int heartX = x + 58;
-        int heartY = y + 6;
-        for (int i = 0; i < 10; i++) {
-            float amount = Mth.clamp(health - i * perHeart, 0.0F, perHeart);
-            drawHeart(graphics, heartX + i * 9, heartY, amount / perHeart);
-        }
+            drawScaledText(graphics, Component.translatable(part.shortKey()), px, y + 3, MUTED, 0.45F, false);
+            drawScaledText(graphics, Component.literal(Integer.toString(Math.round(hp))),
+                    px + 50, y + 3, color, 0.45F, false);
 
-        drawScaledText(graphics, Component.literal((int) Math.ceil(health) + " / " + (int) maxHealth),
-                x + 155, y + 6, TEXT, 0.5F, false);
+            int barY = y + 13;
+            graphics.fill(px, barY, px + 68, barY + 4, 0xFF2A2E34);
+            graphics.fill(px, barY,
+                    px + (int) (68.0F * Mth.clamp(hp / BodyHealth.MAX_PART_HP, 0.0F, 1.0F)),
+                    barY + 4, color);
 
-        graphics.fill(x + 210, y + 4, x + 211, y + h - 4, 0x6630343A);
-        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.armor"),
-                x + 218, y + 6, MUTED, 0.5F, false);
-        drawScaledText(graphics, Component.literal(Integer.toString(player.getArmorValue())),
-                x + 250, y + 6, BLUE, 0.5F, false);
-
-        graphics.fill(x + 290, y + 4, x + 291, y + h - 4, 0x6630343A);
-        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.food"),
-                x + 298, y + 6, MUTED, 0.5F, false);
-        drawScaledText(graphics, Component.literal(Integer.toString(player.getFoodData().getFoodLevel())),
-                x + 322, y + 6, GREEN, 0.5F, false);
-
-        Component hint = Component.translatable("gui.tarkovinventory.esc_hint");
-        drawScaledText(graphics, hint, x + w - 8 - (int) (this.font.width(hint) * 0.5F), y + 6, DIM, 0.5F, false);
-    }
-
-    private void drawHeart(GuiGraphics graphics, int x, int y, float fill) {
-        int full = 0xFFD24545;
-        int empty = 0xFF3B2A2A;
-        for (int row = 0; row < HEART.length; row++) {
-            String line = HEART[row];
-            for (int col = 0; col < line.length(); col++) {
-                if (line.charAt(col) != 'X') {
-                    continue;
-                }
-                int color = fill > 0.0F && col < Math.max(1, Math.round(line.length() * fill)) ? full : empty;
-                if (fill <= 0.0F) {
-                    color = empty;
-                }
-                graphics.fill(x + col, y + row, x + col + 1, y + row + 1, color);
+            if (mouseX >= px && mouseX < px + 68 && mouseY >= y && mouseY < y + h) {
+                this.hoveredBodyPart = part;
             }
         }
+    }
+
+    private void renderBodyTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        BodyHealth body = this.bodyHealth();
+        if (body == null || this.hoveredBodyPart == null) {
+            return;
+        }
+        BodyPart part = this.hoveredBodyPart;
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable(part.translationKey())
+                .append(": " + Math.round(body.hp(part)) + " / " + Math.round(BodyHealth.MAX_PART_HP)));
+        if (body.bleedLevel(part) > 0) {
+            lines.add(Component.translatable(body.bleedLevel(part) >= 2
+                    ? "debuff.tarkovinventory.bleeding_strong"
+                    : "debuff.tarkovinventory.bleeding_weak"));
+        }
+        if (body.isFractured(part)) {
+            lines.add(Component.translatable("debuff.tarkovinventory.fracture"));
+        }
+        graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
+    }
+
+    @Nullable
+    private BodyHealth bodyHealth() {
+        return this.minecraft == null || this.minecraft.player == null
+                ? null
+                : this.minecraft.player.getData(ModAttachments.BODY_HEALTH);
+    }
+
+    private static int bodyColor(float hp) {
+        if (hp <= 0.0F) {
+            return 0xFF802020;
+        }
+        if (hp < 30.0F) {
+            return RED;
+        }
+        if (hp < 60.0F) {
+            return YELLOW;
+        }
+        return GREEN;
+    }
+
+    private static String painKey(int level) {
+        return switch (level) {
+            case 3 -> "debuff.tarkovinventory.pain_strong";
+            case 2 -> "debuff.tarkovinventory.pain_medium";
+            default -> "debuff.tarkovinventory.pain_weak";
+        };
+    }
+
+    private static String levelKey(int level) {
+        return level >= 2 ? "gui.tarkovinventory.level_strong" : "gui.tarkovinventory.level_weak";
+    }
+
+    private static String otherDebuffs(BodyHealth body) {
+        List<String> names = new ArrayList<>();
+        if (body.blindnessTicks() > 0) {
+            names.add(Component.translatable("debuff.tarkovinventory.blindness").getString());
+        }
+        if (body.tremorTicks() > 0) {
+            names.add(Component.translatable("debuff.tarkovinventory.tremor").getString());
+        }
+        if (body.tunnelTicks() > 0) {
+            names.add(Component.translatable("debuff.tarkovinventory.tunnel_syndrome").getString());
+        }
+        return names.isEmpty() ? "—" : String.join(", ", names);
     }
 
     // ==========================================================================

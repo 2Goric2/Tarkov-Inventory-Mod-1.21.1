@@ -1,5 +1,6 @@
 package com.tarkovinventory;
 
+import com.tarkovinventory.health.BodyHealth;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -21,10 +22,25 @@ public final class ModAttachments {
                             .copyOnDeath()
                             .build());
 
+    /**
+     * Six-zone body health. It is persisted, but intentionally not copied on
+     * death: every respawn starts with a fresh 100 HP per zone. NeoForge 1.21.1
+     * has no built-in attachment sync, so {@link ModNetwork#syncBodyHealth}
+     * sends a snapshot to the owning client.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<BodyHealth>> BODY_HEALTH =
+            ATTACHMENTS.register("body_health",
+                    () -> AttachmentType.serializable(BodyHealth::new)
+                            .build());
+
     private ModAttachments() {
     }
 
     public static EquipmentInventory get(Player player) {
         return player.getData(EQUIPMENT);
+    }
+
+    public static BodyHealth getBodyHealth(Player player) {
+        return player.getData(BODY_HEALTH);
     }
 }

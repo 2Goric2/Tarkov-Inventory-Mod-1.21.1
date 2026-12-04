@@ -26,9 +26,9 @@ public final class MenuLayout {
     public static final int RIGHT_H = 242;
 
     public static final int HEALTH_X = 8;
-    public static final int HEALTH_Y = 276;
+    public static final int HEALTH_Y = 274;
     public static final int HEALTH_W = 484;
-    public static final int HEALTH_H = 18;
+    public static final int HEALTH_H = 24;
 
     // --- Left panel: gear slots -------------------------------------------------
     public static final int EARSET_X = 14, EARSET_Y = 52;
