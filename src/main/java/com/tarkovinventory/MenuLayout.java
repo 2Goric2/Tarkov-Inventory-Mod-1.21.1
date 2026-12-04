@@ -41,16 +41,18 @@ public final class MenuLayout {
     // --- Third column: face cover, eyewear, holster, sheath ---------------------
     public static final Frame FACE_FRAME = new Frame(296, 38, 44, 44);
     public static final Frame EYES_FRAME = new Frame(296, 100, 44, 28);
-    public static final Frame HOLSTER_FRAME = new Frame(296, 192, 56, 32);
-    public static final Frame MELEE_FRAME = new Frame(296, 242, 56, 32);
+    public static final Frame HOLSTER_FRAME = new Frame(292, 192, 56, 32);
+    public static final Frame MELEE_FRAME = new Frame(292, 242, 56, 32);
 
     // --- Right column: rig, pockets, backpack, pouch ----------------------------
-    public static final Frame RIG_FRAME = new Frame(420, 38, 56, 56);
-    public static final Frame BACKPACK_FRAME = new Frame(420, 152, 56, 56);
-    public static final Frame CONTAINER_FRAME = new Frame(420, 226, 56, 44);
+    // Moved left so only a thin strip of background remains between it and the
+    // face/eyewear column; the panel itself is wider than before.
+    public static final Frame RIG_FRAME = new Frame(366, 38, 56, 56);
+    public static final Frame BACKPACK_FRAME = new Frame(366, 152, 56, 56);
+    public static final Frame CONTAINER_FRAME = new Frame(366, 226, 56, 44);
 
     // --- Pockets (four cells under the tactical rig) ----------------------------
-    public static final int POCKET_FRAME_X = 420;
+    public static final int POCKET_FRAME_X = 366;
     public static final int POCKET_FRAME_Y = 112;
     public static final int POCKET_CELL = 20;
     public static final int POCKET_STEP = 22;
@@ -78,7 +80,7 @@ public final class MenuLayout {
     // between the left equipment column and the helmet/armour column.
     public static final int MODEL_CENTER_X = 180;
     public static final int MODEL_CENTER_Y = 180;
-    public static final int MODEL_SCALE = 84;
+    public static final int MODEL_SCALE = 72;
 
     // --- Menu slot ranges -------------------------------------------------------
     public static final int ARMOR_SLOT_INDEX = 0;

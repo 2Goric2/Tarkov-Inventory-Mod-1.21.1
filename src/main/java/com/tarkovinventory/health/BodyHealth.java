@@ -19,6 +19,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 
 /**
@@ -31,10 +33,14 @@ import net.neoforged.neoforge.common.util.INBTSerializable;
  * lethal. Blacked limbs do not kill directly, but bleed and poison the torso.</p>
  */
 public class BodyHealth implements INBTSerializable<CompoundTag> {
-    public static final float MAX_PART_HP = 100.0F;
+    /** Largest zone pool, kept for compatibility with existing HUD code. */
+    public static final float MAX_PART_HP = 80.0F;
     public static final int PART_COUNT = BodyPart.values().length;
 
-    /** How much of the original hit still reaches the vanilla health bar. */
+    /** One vanilla damage point becomes three body-health points. */
+    public static final float BODY_DAMAGE_SCALE = 3.0F;
+
+    /** Only a token amount reaches vanilla health to retain hurt feedback. */
     public static final float VANILLA_DAMAGE_SCALE = 0.05F;
 
     private static final int SYNC_INTERVAL = 5;
@@ -84,8 +90,12 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
         return Math.round(this.hp[part.ordinal()]);
     }
 
+    public float maxHp(BodyPart part) {
+        return part.maxHp();
+    }
+
     public float ratio(BodyPart part) {
-        return this.hp[part.ordinal()] / MAX_PART_HP;
+        return this.hp[part.ordinal()] / part.maxHp();
     }
 
     public float totalHp() {
@@ -94,6 +104,23 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
             total += value;
         }
         return total;
+    }
+
+    public float maxTotalHp() {
+        float total = 0.0F;
+        for (BodyPart part : BodyPart.values()) {
+            total += part.maxHp();
+        }
+        return total;
+    }
+
+    public boolean needsHealing() {
+        for (BodyPart part : BodyPart.values()) {
+            if (this.hp[part.ordinal()] < part.maxHp() && !(part.isVital() && isBlacked(part))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean isBlacked(BodyPart part) {
@@ -169,7 +196,7 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
             return false;
         }
         for (int i = 0; i < PART_COUNT; i++) {
-            if (this.hp[i] < MAX_PART_HP || this.bleedLevel[i] > 0 || this.fractureTicks[i] > 0) {
+            if (this.hp[i] < BodyPart.values()[i].maxHp() || this.bleedLevel[i] > 0 || this.fractureTicks[i] > 0) {
                 return false;
             }
         }
@@ -182,7 +209,7 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
 
     public void reset() {
         for (int i = 0; i < PART_COUNT; i++) {
-            this.hp[i] = MAX_PART_HP;
+            this.hp[i] = BodyPart.values()[i].maxHp();
             this.bleedTicks[i] = 0;
             this.bleedLevel[i] = 0;
             this.fractureTicks[i] = 0;
@@ -232,7 +259,7 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
             return isVitalDestroyed();
         }
         float reduction = armorReduction(player, part);
-        float amount = rawAmount * part.damageMultiplier() * (1.0F - reduction);
+        float amount = rawAmount * BODY_DAMAGE_SCALE * part.damageMultiplier() * (1.0F - reduction);
         damagePart(player, part, amount, true);
 
         if (source.is(DamageTypeTags.IS_FALL) && part.isLeg() && rawAmount > 6.0F
@@ -341,13 +368,10 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
             // A destroyed head/torso is lethal; healing cannot revive it.
             return;
         }
-        this.hp[index] = Math.min(MAX_PART_HP, this.hp[index] + amount);
+        this.hp[index] = Math.min(part.maxHp(), this.hp[index] + amount);
         if (this.hp[index] > 0.0F && this.bleedLevel[index] == 2) {
             this.bleedLevel[index] = 1;
             this.bleedTicks[index] = Math.min(this.bleedTicks[index], 200);
-        }
-        if (this.hp[index] >= 75.0F) {
-            this.fractureTicks[index] = 0;
         }
         this.dirty = true;
     }
@@ -356,26 +380,23 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
         float remaining = amount;
         while (remaining > 0.0F) {
             BodyPart worst = null;
-            float worstHp = MAX_PART_HP;
+            float lowestRatio = 1.0F;
             for (BodyPart part : BodyPart.values()) {
                 float value = this.hp[part.ordinal()];
                 if (part.isVital() && value <= 0.0F) {
-                    // A destroyed head/torso is lethal; do not heal it.
                     continue;
                 }
-                if (value < worstHp) {
-                    worstHp = value;
+                float ratio = value / part.maxHp();
+                if (ratio < lowestRatio) {
+                    lowestRatio = ratio;
                     worst = part;
                 }
             }
-            if (worst == null || worstHp >= MAX_PART_HP) {
+            if (worst == null) {
                 break;
             }
-            float heal = Math.min(remaining, MAX_PART_HP - worstHp);
-            this.hp[worst.ordinal()] += heal;
-            if (this.hp[worst.ordinal()] >= 75.0F) {
-                this.fractureTicks[worst.ordinal()] = 0;
-            }
+            float heal = Math.min(remaining, worst.maxHp() - this.hp[worst.ordinal()]);
+            heal(worst, heal);
             remaining -= heal;
         }
         this.dirty = true;
@@ -436,7 +457,7 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
         for (BodyPart part : BodyPart.values()) {
             if (part.isLimb() && this.hp[part.ordinal()] <= 0.0F) {
                 float ratio = minRatio + player.getRandom().nextFloat() * (maxRatio - minRatio);
-                this.hp[part.ordinal()] = Mth.clamp(MAX_PART_HP * ratio, 1.0F, MAX_PART_HP);
+                this.hp[part.ordinal()] = Mth.clamp(part.maxHp() * ratio, 1.0F, part.maxHp());
                 this.bleedLevel[part.ordinal()] = 0;
                 this.bleedTicks[part.ordinal()] = 0;
                 this.fractureTicks[part.ordinal()] = 0;
@@ -478,9 +499,6 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
             }
             if (this.fractureTicks[i] > 0) {
                 this.fractureTicks[i]--;
-            }
-            if (this.hp[i] >= 75.0F) {
-                this.fractureTicks[i] = 0;
             }
         }
         if (this.blindnessTicks > 0) {
@@ -591,19 +609,17 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
             return;
         }
 
-        float lowest = MAX_PART_HP;
-        for (float value : this.hp) {
-            lowest = Math.min(lowest, value);
+        float lowest = 1.0F;
+        for (BodyPart part : BodyPart.values()) {
+            lowest = Math.min(lowest, ratio(part));
         }
 
         int level = 0;
-        if (lowest < 15.0F
-                || this.hp[BodyPart.HEAD.ordinal()] < 20.0F
-                || this.hp[BodyPart.TORSO.ordinal()] < 20.0F) {
+        if (lowest < 0.15F) {
             level = 3;
-        } else if (lowest < 35.0F) {
+        } else if (lowest < 0.35F) {
             level = 2;
-        } else if (lowest < 60.0F) {
+        } else if (lowest < 0.60F) {
             level = 1;
         }
 
@@ -665,19 +681,22 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
     }
 
     private static float armorReduction(Player player, BodyPart part) {
-        int armor = player.getArmorValue();
-        boolean helmet = !player.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
-        boolean chest = !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
-        boolean legs = !player.getItemBySlot(EquipmentSlot.LEGS).isEmpty();
-        boolean feet = !player.getItemBySlot(EquipmentSlot.FEET).isEmpty();
+        float helmet = armorPoints(player.getItemBySlot(EquipmentSlot.HEAD));
+        float chest = armorPoints(player.getItemBySlot(EquipmentSlot.CHEST));
+        float legs = armorPoints(player.getItemBySlot(EquipmentSlot.LEGS));
+        float feet = armorPoints(player.getItemBySlot(EquipmentSlot.FEET));
 
         float reduction = switch (part) {
-            case HEAD -> helmet ? 0.15F + armor * 0.02F : 0.0F;
-            case TORSO -> chest ? 0.20F + armor * 0.025F : 0.0F;
-            case LEFT_ARM, RIGHT_ARM -> chest ? 0.05F + armor * 0.01F : 0.0F;
-            case LEFT_LEG, RIGHT_LEG -> (legs || feet) ? 0.10F + armor * 0.015F : 0.0F;
+            case HEAD -> helmet * 0.045F;
+            case TORSO -> chest * 0.040F;
+            case LEFT_ARM, RIGHT_ARM -> chest * 0.018F;
+            case LEFT_LEG, RIGHT_LEG -> legs * 0.032F + feet * 0.015F;
         };
-        return Mth.clamp(reduction, 0.0F, 0.75F);
+        return Mth.clamp(reduction, 0.0F, 0.60F);
+    }
+
+    private static float armorPoints(ItemStack stack) {
+        return !stack.isEmpty() && stack.getItem() instanceof ArmorItem armor ? armor.getDefense() : 0.0F;
     }
 
     // ==========================================================================
@@ -769,7 +788,7 @@ public class BodyHealth implements INBTSerializable<CompoundTag> {
             if (parts.contains(part.id(), Tag.TAG_COMPOUND)) {
                 CompoundTag partTag = parts.getCompound(part.id());
                 int index = part.ordinal();
-                this.hp[index] = Mth.clamp(partTag.getFloat("hp"), 0.0F, MAX_PART_HP);
+                this.hp[index] = Mth.clamp(partTag.getFloat("hp"), 0.0F, part.maxHp());
                 this.bleedTicks[index] = partTag.getInt("bleedTicks");
                 this.bleedLevel[index] = partTag.getByte("bleedLevel");
                 this.fractureTicks[index] = partTag.getInt("fractureTicks");

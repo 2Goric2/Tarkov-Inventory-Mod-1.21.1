@@ -23,6 +23,7 @@
   "gui.tarkovinventory.section.hotbar": "БЫСТРЫЙ ДОСТУП",
   "gui.tarkovinventory.storage_locked": "ИНВЕНТАРЬ ЗАКРЫТ",
   "gui.tarkovinventory.storage_hint": "НАДЕНЬ РАЗГРУЗКУ ИЛИ РЮКЗАК",
+  "gui.tarkovinventory.rotate_hint": "R — ПОВЕРНУТЬ ПРЕДМЕТ  •  SHIFT — БЫСТРЫЙ ПЕРЕНОС",
   "gui.tarkovinventory.slot.helmet": "ШЛЕМ",
   "gui.tarkovinventory.slot.armor": "БРОНЯ",
   "gui.tarkovinventory.slot.body_armor": "ПЛИТНИК",
@@ -52,7 +53,8 @@
   "gui.tarkovinventory.fractures": "ПЕРЕЛОМЫ",
   "gui.tarkovinventory.poison": "ОТРАВЛЕНИЕ",
   "gui.tarkovinventory.other": "ПРОЧЕЕ",
-  "gui.tarkovinventory.no_debuffs": "НОРМА",
+  "gui.tarkovinventory.no_debuffs": "СОСТОЯНИЕ: НОРМА",
+  "gui.tarkovinventory.debuff_count": "АКТИВНЫХ ЭФФЕКТОВ: %s",
   "gui.tarkovinventory.level_weak": "слабое",
   "gui.tarkovinventory.level_strong": "сильное",
 

@@ -9,25 +9,31 @@ package com.tarkovinventory.health;
  * to {@link HitPartResolver}'s damage-type mapping.</p>
  */
 public enum BodyPart {
-    HEAD("head", 2.0F, false),
-    TORSO("torso", 1.0F, false),
-    LEFT_ARM("left_arm", 0.8F, true),
-    RIGHT_ARM("right_arm", 0.8F, true),
-    LEFT_LEG("left_leg", 0.9F, true),
-    RIGHT_LEG("right_leg", 0.9F, true);
+    HEAD("head", 35.0F, 1.25F, false),
+    TORSO("torso", 80.0F, 1.0F, false),
+    LEFT_ARM("left_arm", 60.0F, 0.75F, true),
+    RIGHT_ARM("right_arm", 60.0F, 0.75F, true),
+    LEFT_LEG("left_leg", 65.0F, 0.85F, true),
+    RIGHT_LEG("right_leg", 65.0F, 0.85F, true);
 
     private final String id;
+    private final float maxHp;
     private final float damageMultiplier;
     private final boolean limb;
 
-    BodyPart(String id, float damageMultiplier, boolean limb) {
+    BodyPart(String id, float maxHp, float damageMultiplier, boolean limb) {
         this.id = id;
+        this.maxHp = maxHp;
         this.damageMultiplier = damageMultiplier;
         this.limb = limb;
     }
 
     public String id() {
         return this.id;
+    }
+
+    public float maxHp() {
+        return this.maxHp;
     }
 
     public float damageMultiplier() {

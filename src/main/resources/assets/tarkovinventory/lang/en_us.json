@@ -23,6 +23,7 @@
   "gui.tarkovinventory.section.hotbar": "QUICK ACCESS",
   "gui.tarkovinventory.storage_locked": "INVENTORY LOCKED",
   "gui.tarkovinventory.storage_hint": "EQUIP A RIG OR BACKPACK",
+  "gui.tarkovinventory.rotate_hint": "R — ROTATE ITEM  •  SHIFT — QUICK MOVE",
   "gui.tarkovinventory.slot.helmet": "HELMET",
   "gui.tarkovinventory.slot.armor": "BODY ARMOR",
   "gui.tarkovinventory.slot.body_armor": "PLATE CARRIER",
@@ -52,7 +53,8 @@
   "gui.tarkovinventory.fractures": "FRACTURES",
   "gui.tarkovinventory.poison": "POISONING",
   "gui.tarkovinventory.other": "OTHER",
-  "gui.tarkovinventory.no_debuffs": "NORMAL",
+  "gui.tarkovinventory.no_debuffs": "CONDITION: NORMAL",
+  "gui.tarkovinventory.debuff_count": "ACTIVE EFFECTS: %s",
   "gui.tarkovinventory.level_weak": "weak",
   "gui.tarkovinventory.level_strong": "strong",
 

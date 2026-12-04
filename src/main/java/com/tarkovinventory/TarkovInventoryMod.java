@@ -20,6 +20,7 @@ public class TarkovInventoryMod {
 
     public TarkovInventoryMod(IEventBus modBus, ModContainer container) {
         ModAttachments.ATTACHMENTS.register(modBus);
+        ModComponents.COMPONENTS.register(modBus);
         ModMenus.MENUS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModItems.TABS.register(modBus);

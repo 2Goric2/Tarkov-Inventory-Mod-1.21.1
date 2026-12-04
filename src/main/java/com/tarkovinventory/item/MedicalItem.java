@@ -65,7 +65,7 @@ public class MedicalItem extends Item {
         BodyHealth body = ModAttachments.getBodyHealth(player);
         boolean used = false;
 
-        if (this.heal > 0.0F) {
+        if (this.heal > 0.0F && body.needsHealing()) {
             body.healDistributed(this.heal);
             used = true;
         }

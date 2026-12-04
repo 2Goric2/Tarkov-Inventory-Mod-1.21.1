@@ -1,13 +1,17 @@
 package com.tarkovinventory.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.tarkovinventory.ItemFootprint;
 import com.tarkovinventory.MenuLayout;
 import com.tarkovinventory.ModAttachments;
 import com.tarkovinventory.SlotKind;
 import com.tarkovinventory.TarkovInventoryMenu;
 import com.tarkovinventory.health.BodyHealth;
 import com.tarkovinventory.health.BodyPart;
+import com.tarkovinventory.network.RotateCarriedPayload;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
@@ -17,6 +21,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Tarkov-style gear screen. The whole interface is drawn procedurally on a
@@ -56,6 +61,11 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
     private int uiX;
     private int uiY;
 
+    /** True when the health tab is active: the left block shows body parts. */
+    private boolean healthView;
+    @Nullable
+    private BodyPart hoveredBodyPart;
+
     public TarkovInventoryScreen(TarkovInventoryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = MenuLayout.DESIGN_WIDTH;
@@ -69,9 +79,7 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
     }
 
     private int designHeight() {
-        return this.menu.isStorageUnlocked()
-                ? MenuLayout.DESIGN_HEIGHT_STORAGE
-                : MenuLayout.DESIGN_HEIGHT;
+        return MenuLayout.DESIGN_HEIGHT_STORAGE;
     }
 
     private void updateTransform() {
@@ -82,14 +90,43 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         if (this.uiScale < 0.25F) {
             this.uiScale = 0.25F;
         }
-        this.uiX = Math.round((this.width - MenuLayout.DESIGN_WIDTH * this.uiScale) / 2.0F);
+        // The gear screen is anchored to the left edge of the window. The
+        // strip to the right of the 520-wide canvas is reserved for the future
+        // rig/backpack storage grids; the backdrop is extended to fill it.
+        this.uiX = 0;
         this.uiY = Math.round((this.height - designHeight * this.uiScale) / 2.0F);
         this.leftPos = 0;
         this.topPos = 0;
     }
 
+    /**
+     * Right edge of the backdrop in design pixels. The backdrop spans from the
+     * left canvas edge to the right edge of the window, leaving the reserved
+     * rig/backpack area on a matching grey background.
+     */
+    private int backdropWidth() {
+        return Math.max(MenuLayout.DESIGN_WIDTH,
+                (int) Math.ceil((this.width - this.uiX) / this.uiScale));
+    }
+
+    /** Bottom edge of the backdrop in design pixels; spans to the window edge. */
+    private int backdropHeight() {
+        return Math.max(this.designHeight(),
+                (int) Math.ceil((this.height - this.uiY) / this.uiScale));
+    }
+
+    /** Vertical centre of the character, centred in the extended left block. */
+    private int modelCenterY() {
+        return (27 + this.backdropHeight()) / 2;
+    }
+
     private double designX(double mouseX) {
         return (mouseX - this.uiX) / this.uiScale;
+    }
+
+    /** Design x of the ESC button, docked to the right edge of the backdrop. */
+    private int closeX() {
+        return this.backdropWidth() - MenuLayout.CLOSE_W - 6;
     }
 
     private double designY(double mouseY) {
@@ -118,14 +155,17 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
 
         this.drawBackdrop(graphics);
         this.drawTopBar(graphics, designMouseX, designMouseY);
-        this.drawCharacter(graphics);
+        this.drawCharacter(graphics, designMouseX, designMouseY);
+        this.drawBodyPartIndicators(graphics, designMouseX, designMouseY);
         this.drawFrames(graphics, hovered);
         this.drawHeaders(graphics, designMouseX, designMouseY);
         this.drawItems(graphics);
         this.drawHover(graphics, hovered);
-        this.drawLockedStorageHint(graphics);
 
         pose.popPose();
+        if (this.hoveredBodyPart != null) {
+            graphics.renderComponentTooltip(this.font, this.buildPartTooltip(this.hoveredBodyPart), mouseX, mouseY);
+        }
 
         ItemStack carried = this.menu.getCarried();
         if (hovered != null && hovered.hasItem() && carried.isEmpty()) {
@@ -149,64 +189,119 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
     }
 
     private void drawBackdrop(GuiGraphics graphics) {
-        int height = this.designHeight();
-        int width = MenuLayout.DESIGN_WIDTH;
-        graphics.fillGradient(0, 0, width, 64, 0x66000000, 0x00000000);
-        graphics.fillGradient(0, height - 80, width, height, 0x00000000, 0x99000000);
-        graphics.fill(0, 0, 24, height, 0x44000000);
-        graphics.fill(width - 24, 0, width, height, 0x44000000);
+        int height = this.backdropHeight();
+        int width = this.backdropWidth();
+        graphics.fillGradient(0, 20, width, height, 0xD9101214, 0xF0080A0C);
+        // Both blocks run down to the bottom of the window.
+        panel(graphics, 8, 27, 346, height - 27);
+        panel(graphics, 358, 27, 206, height - 27);
+    }
 
-        // Faint scanline texture, very subtle.
-        for (int y = MenuLayout.TOP_BAR_HEIGHT + 4; y < height; y += 4) {
-            graphics.fill(0, y, width, y + 1, 0x05000000);
-        }
+    private static void panel(GuiGraphics graphics, int x, int y, int w, int h) {
+        graphics.fill(x, y, x + w, y + h, 0xB0121518);
+        outline(graphics, x, y, w, h, 0xFF292E33);
+        graphics.fill(x + 1, y + 1, x + w - 1, y + 2, 0x33464D55);
     }
 
     private void drawTopBar(GuiGraphics graphics, int mouseX, int mouseY) {
-        int width = MenuLayout.DESIGN_WIDTH;
+        int width = this.backdropWidth();
         graphics.fill(0, 0, width, MenuLayout.TOP_BAR_HEIGHT, TOP_BAR);
         graphics.fill(0, MenuLayout.TOP_BAR_HEIGHT - 1, width, MenuLayout.TOP_BAR_HEIGHT, TOP_BAR_LINE);
 
+        boolean equipHovered = mouseY >= 4 && mouseY <= 15 && mouseX >= 14 && mouseX < 112;
+        boolean healthHovered = mouseY >= 4 && mouseY <= 15 && mouseX >= 126 && mouseX < 220;
         drawScaledText(graphics, Component.translatable("gui.tarkovinventory.tab.equipment"),
-                14, 6, ACCENT, 0.75F, false);
+                14, 6, !this.healthView ? ACCENT : equipHovered ? MUTED : DIM, 0.75F, false);
+        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.tab.health"),
+                126, 6, this.healthView ? ACCENT : healthHovered ? MUTED : DIM, 0.75F, false);
+        graphics.fill(112, 5, 113, 15, 0x44FFFFFF);
 
-        String[] tabs = {"health", "skills", "map", "tasks"};
-        int tabX = 118;
-        for (String tab : tabs) {
-            Component label = Component.translatable("gui.tarkovinventory.tab." + tab);
-            drawScaledText(graphics, label, tabX, 7, DIM, 0.5F, false);
-            tabX += (int) (this.font.width(label) * 0.5F) + 15;
-            graphics.fill(tabX - 7, 6, tabX - 6, 13, 0x33FFFFFF);
-        }
-
-        BodyHealth body = this.bodyHealth();
-        if (body != null) {
-            int max = Math.round(BodyHealth.MAX_PART_HP * BodyPart.values().length);
-            int hp = Math.round(body.totalHp());
-            int color = bodyColor(body.totalHp() / BodyPart.values().length);
-            drawScaledText(graphics, Component.literal("HP"), 372, 7, DIM, 0.5F, false);
-            drawScaledText(graphics, Component.literal(hp + "/" + max), 385, 7, color, 0.5F, false);
-        }
-
-        boolean closeHovered = mouseX >= MenuLayout.CLOSE_X && mouseX < MenuLayout.CLOSE_X + MenuLayout.CLOSE_W
+        int closeX = this.closeX();
+        boolean closeHovered = mouseX >= closeX && mouseX < closeX + MenuLayout.CLOSE_W
                 && mouseY >= MenuLayout.CLOSE_Y && mouseY < MenuLayout.CLOSE_Y + MenuLayout.CLOSE_H;
-        graphics.fill(MenuLayout.CLOSE_X, MenuLayout.CLOSE_Y,
-                MenuLayout.CLOSE_X + MenuLayout.CLOSE_W, MenuLayout.CLOSE_Y + MenuLayout.CLOSE_H,
+        graphics.fill(closeX, MenuLayout.CLOSE_Y,
+                closeX + MenuLayout.CLOSE_W, MenuLayout.CLOSE_Y + MenuLayout.CLOSE_H,
                 closeHovered ? 0x33C6B283 : 0x22000000);
-        outline(graphics, MenuLayout.CLOSE_X, MenuLayout.CLOSE_Y, MenuLayout.CLOSE_W, MenuLayout.CLOSE_H,
+        outline(graphics, closeX, MenuLayout.CLOSE_Y, MenuLayout.CLOSE_W, MenuLayout.CLOSE_H,
                 closeHovered ? ACCENT : FRAME_BORDER);
         drawScaledCenteredText(graphics, Component.literal("ESC"),
-                MenuLayout.CLOSE_X + MenuLayout.CLOSE_W / 2.0F, MenuLayout.CLOSE_Y + 3,
+                closeX + MenuLayout.CLOSE_W / 2.0F, MenuLayout.CLOSE_Y + 3,
                 closeHovered ? ACCENT : MUTED, 0.5F);
     }
 
-    private void drawCharacter(GuiGraphics graphics) {
-        PlayerPreview.renderLocalPlayer(graphics, MenuLayout.MODEL_CENTER_X, MenuLayout.MODEL_CENTER_Y,
-                MenuLayout.MODEL_SCALE, MenuLayout.MODEL_CENTER_X, MenuLayout.MODEL_CENTER_Y);
-        // Mute the model into a dark Tarkov-style silhouette. The rectangle stops
-        // before the helmet/armour column so it never dims those cells.
-        graphics.fill(130, MenuLayout.TOP_BAR_HEIGHT + 4,
-                226, this.designHeight() - 24, 0x880A0B0C);
+    private void drawCharacter(GuiGraphics graphics, int mouseX, int mouseY) {
+        PlayerPreview.renderLocalPlayer(graphics, MenuLayout.MODEL_CENTER_X, this.modelCenterY(),
+                MenuLayout.MODEL_SCALE, mouseX, mouseY);
+    }
+
+    /**
+     * Health view: body parts with their HP drawn around the character model,
+     * Tarkov style. Only visible while the health tab is active.
+     */
+    private void drawBodyPartIndicators(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (!this.healthView) {
+            this.hoveredBodyPart = null;
+            return;
+        }
+        BodyHealth body = this.bodyHealth();
+        if (body == null) {
+            this.hoveredBodyPart = null;
+            return;
+        }
+        this.hoveredBodyPart = null;
+        int yOffset = this.modelCenterY() - MenuLayout.MODEL_CENTER_Y;
+        for (BodyPart part : BodyPart.values()) {
+            int[] pos = partIndicatorPos(part);
+            int x = pos[0];
+            int y = pos[1] + yOffset;
+            boolean hovered = mouseX >= x - 30 && mouseX < x + 30 && mouseY >= y - 8 && mouseY < y + 11;
+            if (hovered) {
+                this.hoveredBodyPart = part;
+            }
+            int color = bodyColor(body.ratio(part));
+            drawScaledCenteredText(graphics, Component.translatable(part.shortKey()),
+                    x, y - 8, hovered ? ACCENT : MUTED, 0.60F);
+            graphics.fill(x - 20, y, x + 20, y + 4, 0xFF070809);
+            graphics.fill(x - 19, y + 1, x - 19 + Math.round(38.0F * body.ratio(part)), y + 3, color);
+            drawScaledCenteredText(graphics,
+                    Component.literal(body.hpInt(part) + "/" + Math.round(part.maxHp())),
+                    x, y + 6, color, 0.55F);
+        }
+    }
+
+    private static int[] partIndicatorPos(BodyPart part) {
+        return switch (part) {
+            case HEAD -> new int[]{180, 92};
+            case TORSO -> new int[]{180, 150};
+            case LEFT_ARM -> new int[]{96, 168};
+            case RIGHT_ARM -> new int[]{264, 168};
+            case LEFT_LEG -> new int[]{146, 262};
+            case RIGHT_LEG -> new int[]{214, 262};
+        };
+    }
+
+    private List<Component> buildPartTooltip(BodyPart part) {
+        List<Component> tooltip = new ArrayList<>();
+        BodyHealth body = this.bodyHealth();
+        tooltip.add(Component.translatable(part.translationKey()));
+        if (body != null) {
+            tooltip.add(Component.literal("HP: " + body.hpInt(part) + " / " + Math.round(part.maxHp())));
+            for (BodyHealth.DebuffView debuff : body.activeDebuffs()) {
+                if (debuff.part() == part) {
+                    tooltip.add(Component.translatable(debuff.translationKey()));
+                }
+            }
+        }
+        return tooltip;
+    }
+
+    private static MenuLayout.Frame placementFrame(int slotIndex, ItemStack stack) {
+        int cell = slotIndex - MenuLayout.INV_SLOT_INDEX;
+        MenuLayout.Frame base = MenuLayout.storageFrame(cell);
+        ItemFootprint size = ItemFootprint.of(stack);
+        return new MenuLayout.Frame(base.x(), base.y(),
+                size.width() * MenuLayout.STORAGE_STEP - 2,
+                size.height() * MenuLayout.STORAGE_STEP - 2);
     }
 
     private void drawFrames(GuiGraphics graphics, @Nullable Slot hovered) {
@@ -215,7 +310,10 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
                 continue;
             }
             SlotKind kind = TarkovInventoryMenu.kindFor(slot.index);
-            if (kind == null) {
+            if (kind == null || kind == SlotKind.PLAYER_INV) {
+                continue;
+            }
+            if (!this.visibleInCurrentView(kind)) {
                 continue;
             }
             MenuLayout.Frame frame = this.frameFor(slot);
@@ -274,23 +372,18 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         headers.put(SlotKind.CONTAINER, MenuLayout.CONTAINER_FRAME);
 
         for (Map.Entry<SlotKind, MenuLayout.Frame> entry : headers.entrySet()) {
+            if (!this.visibleInCurrentView(entry.getKey())) {
+                continue;
+            }
             MenuLayout.Frame frame = entry.getValue();
+            int headerY = frame.y() + (this.inLeftBlock(entry.getKey()) ? this.layoutOffsetY() : 0);
             this.drawHeader(graphics, entry.getKey().labelKey(),
-                    frame.x(), frame.y() - 10, frame.w(), mouseX, mouseY);
+                    frame.x(), headerY - 10, frame.w(), mouseX, mouseY);
         }
 
         this.drawHeader(graphics, "gui.tarkovinventory.section.pockets",
                 MenuLayout.POCKET_FRAME_X, MenuLayout.POCKET_FRAME_Y - 10,
                 MenuLayout.POCKET_COLS * MenuLayout.POCKET_STEP - 2, mouseX, mouseY);
-        this.drawHeader(graphics, "gui.tarkovinventory.section.hotbar",
-                MenuLayout.HOTBAR_FRAME_X, MenuLayout.HOTBAR_HEADER_Y,
-                MenuLayout.HOTBAR_COLS * MenuLayout.HOTBAR_STEP - 2, mouseX, mouseY);
-
-        if (this.menu.isStorageUnlocked()) {
-            this.drawHeader(graphics, "gui.tarkovinventory.section.inventory",
-                    MenuLayout.STORAGE_FRAME_X, MenuLayout.STORAGE_HEADER_Y,
-                    MenuLayout.STORAGE_COLS * MenuLayout.STORAGE_STEP - 2, mouseX, mouseY);
-        }
     }
 
     private void drawHeader(GuiGraphics graphics, String key, int x, int y, int width,
@@ -300,9 +393,7 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         graphics.fill(x, y, x + width, y + 1, HEADER_LINE);
         graphics.fill(x, y + 9, x + width, y + 10, HEADER_LINE);
         drawScaledText(graphics, Component.translatable(key), x + 3, y + 2,
-                hovered ? ACCENT : MUTED, 0.5F, false);
-        drawScaledText(graphics, Component.literal(">"), x + width - 6, y + 2,
-                hovered ? ACCENT : DIM, 0.5F, false);
+                hovered ? ACCENT : MUTED, 0.65F, false);
     }
 
     private void drawItems(GuiGraphics graphics) {
@@ -311,13 +402,17 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
                 continue;
             }
             SlotKind kind = TarkovInventoryMenu.kindFor(slot.index);
+            if (!this.visibleInCurrentView(kind)) {
+                continue;
+            }
             MenuLayout.Frame frame = this.frameFor(slot);
             ItemStack stack = slot.getItem();
 
-            float scaleX = itemScaleX(kind);
-            float scaleY = itemScaleY(kind);
-            int width = Math.round(16.0F * scaleX);
-            int height = Math.round(16.0F * scaleY);
+            float itemScale = Math.min(2.5F, Math.min(frame.w() - 8, frame.h() - 8) / 16.0F);
+            float scaleX = itemScale;
+            float scaleY = itemScale;
+            int width = Math.round(16.0F * itemScale);
+            int height = Math.round(16.0F * itemScale);
             int x = frame.x() + (frame.w() - width) / 2;
             int y = frame.y() + (frame.h() - height) / 2;
 
@@ -351,19 +446,12 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         if (hovered == null) {
             return;
         }
+        if (!this.visibleInCurrentView(TarkovInventoryMenu.kindFor(hovered.index))) {
+            return;
+        }
         MenuLayout.Frame frame = this.frameFor(hovered);
         outline(graphics, frame.x() - 1, frame.y() - 1, frame.w() + 2, frame.h() + 2, ACCENT);
         graphics.fill(frame.x(), frame.y(), frame.right(), frame.bottom(), 0x14FFFFFF);
-    }
-
-    private void drawLockedStorageHint(GuiGraphics graphics) {
-        if (this.menu.isStorageUnlocked()) {
-            return;
-        }
-        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.storage_locked"),
-                MenuLayout.POCKET_FRAME_X, 280, DIM, 0.45F, false);
-        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.storage_hint"),
-                MenuLayout.POCKET_FRAME_X, 289, DIM, 0.4F, false);
     }
 
     // ==========================================================================
@@ -480,6 +568,26 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         };
     }
 
+    /** Slots hidden from the screen: hotbar and grid are gone, gear hidden in health view. */
+    private boolean visibleInCurrentView(@Nullable SlotKind kind) {
+        if (kind == null) {
+            return true;
+        }
+        // The hotbar and the player inventory grid are no longer part of the
+        // screen; the right block is the storage area.
+        if (kind == SlotKind.HOTBAR || kind == SlotKind.PLAYER_INV) {
+            return false;
+        }
+        if (!this.healthView) {
+            return true;
+        }
+        return switch (kind) {
+            case HELMET, ARMOR, EARSET, ARMBAND, DOGTAG, WEAPON_PRIMARY, WEAPON_SECONDARY,
+                 FACE_COVER, EYEWEAR, HOLSTER, MELEE -> false;
+            default -> true;
+        };
+    }
+
     private static float itemScaleX(@Nullable SlotKind kind) {
         if (kind == null) {
             return 1.0F;
@@ -515,11 +623,31 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         if (kind == null) {
             return new MenuLayout.Frame(slot.x - 1, slot.y - 1, 18, 18);
         }
-        return switch (kind) {
+        MenuLayout.Frame frame = switch (kind) {
             case POCKET -> MenuLayout.pocketFrame(slot.index - MenuLayout.POCKET_SLOT_INDEX);
             case HOTBAR -> MenuLayout.hotbarFrame(slot.index - MenuLayout.HOTBAR_SLOT_INDEX);
-            case PLAYER_INV -> MenuLayout.storageFrame(slot.index - MenuLayout.INV_SLOT_INDEX);
+            case PLAYER_INV -> slot.hasItem()
+                    ? placementFrame(slot.index, slot.getItem())
+                    : MenuLayout.storageFrame(slot.index - MenuLayout.INV_SLOT_INDEX);
             default -> MenuLayout.gearFrame(kind);
+        };
+        if (this.inLeftBlock(kind)) {
+            return new MenuLayout.Frame(frame.x(), frame.y() + this.layoutOffsetY(), frame.w(), frame.h());
+        }
+        return frame;
+    }
+
+    /** Vertical shift of the gear slots around the centred character. */
+    private int layoutOffsetY() {
+        return this.modelCenterY() - MenuLayout.MODEL_CENTER_Y;
+    }
+
+    /** Gear belonging to the left block, which moves with the character. */
+    private static boolean inLeftBlock(SlotKind kind) {
+        return switch (kind) {
+            case HELMET, ARMOR, EARSET, ARMBAND, DOGTAG, WEAPON_PRIMARY, WEAPON_SECONDARY,
+                 FACE_COVER, EYEWEAR, HOLSTER, MELEE -> true;
+            default -> false;
         };
     }
 
@@ -540,6 +668,9 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         for (Slot slot : this.menu.slots) {
             if (slot.x == x && slot.y == y) {
                 if (!slot.isActive()) {
+                    return false;
+                }
+                if (!this.visibleInCurrentView(TarkovInventoryMenu.kindFor(slot.index))) {
                     return false;
                 }
                 MenuLayout.Frame frame = this.frameFor(slot);
@@ -594,14 +725,14 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         return player == null ? null : player.getData(ModAttachments.BODY_HEALTH);
     }
 
-    private static int bodyColor(float hp) {
-        if (hp <= 0.0F) {
+    private static int bodyColor(float ratio) {
+        if (ratio <= 0.0F) {
             return 0xFF802020;
         }
-        if (hp < 30.0F) {
+        if (ratio < 0.30F) {
             return RED;
         }
-        if (hp < 60.0F) {
+        if (ratio < 0.60F) {
             return YELLOW;
         }
         return GREEN;
@@ -615,12 +746,35 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double mx = this.designX(mouseX);
         double my = this.designY(mouseY);
-        if (button == 0 && mx >= MenuLayout.CLOSE_X && mx < MenuLayout.CLOSE_X + MenuLayout.CLOSE_W
+        if (button == 0 && my >= 4 && my <= 15) {
+            if (mx >= 14 && mx < 112) {
+                this.healthView = false;
+                return true;
+            }
+            if (mx >= 126 && mx < 220) {
+                this.healthView = true;
+                return true;
+            }
+        }
+        if (button == 0 && mx >= this.closeX() && mx < this.closeX() + MenuLayout.CLOSE_W
                 && my >= MenuLayout.CLOSE_Y && my < MenuLayout.CLOSE_Y + MenuLayout.CLOSE_H) {
             this.onClose();
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == 82 && !this.menu.getCarried().isEmpty()) {
+            ItemFootprint normal = ItemFootprint.withoutRotation(this.menu.getCarried());
+            if (normal.width() != normal.height()) {
+                ItemFootprint.toggle(this.menu.getCarried());
+                PacketDistributor.sendToServer(new RotateCarriedPayload());
+                return true;
+            }
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override

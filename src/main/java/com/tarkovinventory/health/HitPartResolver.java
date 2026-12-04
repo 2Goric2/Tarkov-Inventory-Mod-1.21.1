@@ -41,8 +41,13 @@ public final class HitPartResolver {
     }
 
     private static BodyPart takeProjectileHit(Projectile projectile, Player target) {
-        CachedHit cached = PROJECTILE_HITS.remove(new HitKey(projectile.getId(), target.getUUID()));
-        return cached == null ? null : cached.part();
+        HitKey key = new HitKey(projectile.getId(), target.getUUID());
+        CachedHit cached = PROJECTILE_HITS.remove(key);
+        if (cached == null) {
+            return null;
+        }
+        long age = projectile.level().getGameTime() - cached.gameTime();
+        return age >= 0L && age <= 5L ? cached.part() : null;
     }
 
     public static BodyPart resolve(Player player, DamageSource source) {

@@ -3,6 +3,7 @@ package com.tarkovinventory;
 import com.tarkovinventory.health.BodyHealth;
 import com.tarkovinventory.network.BodyHealthSyncPayload;
 import com.tarkovinventory.network.OpenInventoryPayload;
+import com.tarkovinventory.network.RotateCarriedPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -12,11 +13,15 @@ public final class ModNetwork {
     }
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1")
+        event.registrar("2")
                 .playToServer(
                         OpenInventoryPayload.TYPE,
                         OpenInventoryPayload.STREAM_CODEC,
                         OpenInventoryPayload::handle)
+                .playToServer(
+                        RotateCarriedPayload.TYPE,
+                        RotateCarriedPayload.STREAM_CODEC,
+                        RotateCarriedPayload::handle)
                 .playToClient(
                         BodyHealthSyncPayload.TYPE,
                         BodyHealthSyncPayload.STREAM_CODEC,
