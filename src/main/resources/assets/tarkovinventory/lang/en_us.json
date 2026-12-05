@@ -148,5 +148,6 @@
   "itemGroup.tarkovinventory.gear": "Tarkov Gear",
   "item.tarkovinventory.backpack": "Backpack",
   "item.tarkovinventory.ak74": "AK-74",
-  "item.tarkovinventory.ar2": "AR-2 Plate Carrier"
+  "item.tarkovinventory.ar2": "AR-2 Plate Carrier",
+  "item.tarkovinventory.tactical_vest": "Tactical Vest"
 }

@@ -135,14 +135,9 @@ dependencies {
     // Example project dependency using a sister or child project:
     // implementation project(":myproject")
 
-    // GeckoLib for 3D item icons and worn gear rendering.
-    // Bundled jar-in-jar so the mod works without a separate GeckoLib install.
-    jarJar(implementation('software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.6')) {
-        version {
-            strictly '[4.9.6,4.10)'
-            prefer '4.9.6'
-        }
-    }
+    // GeckoLib is a separate required mod in the player's installation.
+    compileOnly 'software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.6'
+    localRuntime 'software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.6'
 
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html

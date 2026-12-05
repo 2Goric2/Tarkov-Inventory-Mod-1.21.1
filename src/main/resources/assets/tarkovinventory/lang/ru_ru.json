@@ -148,5 +148,6 @@
   "itemGroup.tarkovinventory.gear": "Снаряжение Таркова",
   "item.tarkovinventory.backpack": "Рюкзак",
   "item.tarkovinventory.ak74": "АК-74",
-  "item.tarkovinventory.ar2": "Разгрузка AR-2"
+  "item.tarkovinventory.ar2": "Разгрузка AR-2",
+  "item.tarkovinventory.tactical_vest": "Тактическая разгрузка"
 }

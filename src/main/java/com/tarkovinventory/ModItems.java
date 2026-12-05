@@ -1,6 +1,10 @@
 package com.tarkovinventory;
 
+import com.tarkovinventory.item.Ak74Item;
+import com.tarkovinventory.item.Ar2ArmorItem;
+import com.tarkovinventory.item.GeoBackpackItem;
 import com.tarkovinventory.item.MedicalItem;
+import com.tarkovinventory.item.TacticalVestItem;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
@@ -155,6 +159,16 @@ public final class ModItems {
     public static final DeferredItem<Item> OLOLO_MULTIVITAMINS = simple("ololo_multivitamins");
     public static final DeferredItem<Item> NOOBY_SHIELD = simple("nooby_shield");
 
+    // --- 3D equipment (GeckoLib) ----------------------------------------------
+    public static final DeferredItem<Item> AK74 = equipment("ak74",
+            () -> new Ak74Item(new Item.Properties().durability(750)));
+    public static final DeferredItem<Item> BACKPACK = equipment("backpack",
+            () -> new GeoBackpackItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> TACTICAL_VEST = equipment("tactical_vest",
+            () -> new TacticalVestItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> AR2 = equipment("ar2",
+            () -> new Ar2ArmorItem(new Item.Properties().durability(420)));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MEDICAL_TAB =
             TABS.register("medical", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.tarkovinventory.medical"))
@@ -171,6 +185,12 @@ public final class ModItems {
 
     private static DeferredItem<Item> med(String name, MedicalItem.Builder builder) {
         DeferredItem<Item> item = ITEMS.register(name, builder::build);
+        ALL.add(item);
+        return item;
+    }
+
+    private static DeferredItem<Item> equipment(String name, java.util.function.Supplier<Item> factory) {
+        DeferredItem<Item> item = ITEMS.register(name, factory);
         ALL.add(item);
         return item;
     }

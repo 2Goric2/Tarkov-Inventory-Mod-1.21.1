@@ -159,6 +159,8 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         this.drawBodyPartIndicators(graphics, designMouseX, designMouseY);
         this.drawFrames(graphics, hovered);
         this.drawHeaders(graphics, designMouseX, designMouseY);
+        this.drawStorageGrid(graphics, designMouseX, designMouseY);
+        if (this.healthView) this.drawBodyCondition(graphics);
         this.drawItems(graphics);
         this.drawHover(graphics, hovered);
 
@@ -302,6 +304,60 @@ public class TarkovInventoryScreen extends AbstractContainerScreen<TarkovInvento
         return new MenuLayout.Frame(base.x(), base.y(),
                 size.width() * MenuLayout.STORAGE_STEP - 2,
                 size.height() * MenuLayout.STORAGE_STEP - 2);
+    }
+
+    private void drawStorageGrid(GuiGraphics graphics, int mouseX, int mouseY) {
+        boolean unlocked = this.menu.isStorageUnlocked();
+        for (int i = 0; i < MenuLayout.STORAGE_COLS * MenuLayout.STORAGE_ROWS; i++) {
+            MenuLayout.Frame frame = MenuLayout.storageFrame(i);
+            boolean covered = unlocked && this.menu.isCovered(MenuLayout.INV_SLOT_INDEX + i);
+            int fill = !unlocked ? 0xFF090A0B : covered ? 0xFF14191D : FRAME_FILL;
+            graphics.fill(frame.x(), frame.y(), frame.right(), frame.bottom(), 0xFF30353A);
+            graphics.fill(frame.x() + 1, frame.y() + 1, frame.right() - 1, frame.bottom() - 1, fill);
+            if (covered) {
+                graphics.fill(frame.x() + 2, frame.y() + 2, frame.right() - 2, frame.y() + 3, 0x33464D55);
+            }
+        }
+        ItemStack carried = this.menu.getCarried();
+        Slot hovered = this.hoveredSlot;
+        if (!carried.isEmpty() && hovered != null
+                && TarkovInventoryMenu.kindFor(hovered.index) == SlotKind.PLAYER_INV) {
+            int ignore = hovered.hasItem() ? hovered.index : -1;
+            boolean valid = this.menu.canPlaceAt(hovered.index, carried, ignore);
+            MenuLayout.Frame area = placementFrame(hovered.index, carried);
+            outline(graphics, area.x() - 1, area.y() - 1, area.w() + 2, area.h() + 2,
+                    valid ? 0xFF78A95A : 0xFFD05245);
+            graphics.fill(area.x(), area.y(), area.right(), area.bottom(), valid ? 0x2878A95A : 0x28D05245);
+        }
+    }
+
+    private void drawBodyCondition(GuiGraphics graphics) {
+        BodyHealth body = this.bodyHealth();
+        if (body == null) {
+            return;
+        }
+        int x = 244;
+        int y = 250;
+        panel(graphics, x - 6, y - 10, 146, 104);
+        drawScaledText(graphics, Component.translatable("gui.tarkovinventory.body_condition"),
+                x, y - 6, ACCENT, 0.70F, false);
+        BodyPart[] parts = BodyPart.values();
+        for (int i = 0; i < parts.length; i++) {
+            BodyPart part = parts[i];
+            int rowY = y + 8 + i * 12;
+            int color = bodyColor(body.ratio(part));
+            drawScaledText(graphics, Component.translatable(part.shortKey()), x, rowY, MUTED, 0.65F, false);
+            graphics.fill(x + 44, rowY + 1, x + 102, rowY + 7, 0xFF070809);
+            graphics.fill(x + 45, rowY + 2,
+                    x + 45 + Math.round(56.0F * body.ratio(part)), rowY + 6, color);
+            drawScaledText(graphics, Component.literal(body.hpInt(part) + "/" + Math.round(part.maxHp())),
+                    x + 106, rowY, color, 0.60F, false);
+        }
+        int debuffs = body.activeDebuffs().size();
+        Component status = debuffs == 0
+                ? Component.translatable("gui.tarkovinventory.no_debuffs")
+                : Component.translatable("gui.tarkovinventory.debuff_count", debuffs);
+        drawScaledText(graphics, status, x, 390, debuffs == 0 ? GREEN : YELLOW, 0.65F, false);
     }
 
     private void drawFrames(GuiGraphics graphics, @Nullable Slot hovered) {

@@ -16,7 +16,16 @@ public record ItemFootprint(int width, int height) {
         int height = 1;
         String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
 
-        if (stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || stack.is(Items.BOW)
+        if (path.equals("ak74")) {
+            width = 4;
+            height = 2;
+        } else if (path.equals("backpack")) {
+            width = 3;
+            height = 4;
+        } else if (path.equals("tactical_vest")) {
+            width = 3;
+            height = 3;
+        } else if (stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || stack.is(Items.BOW)
                 || stack.is(Items.CROSSBOW) || stack.is(Items.TRIDENT) || stack.is(Items.MACE)) {
             width = stack.is(Items.BOW) || stack.is(Items.CROSSBOW) ? 3 : 2;
             height = 2;
