@@ -45,7 +45,6 @@
   "gui.tarkovinventory.slot.container_storage": "CONTAINER",
   "gui.tarkovinventory.slot.player_inv": "INVENTORY",
   "gui.tarkovinventory.slot.hotbar": "HOTBAR",
-
   "gui.tarkovinventory.body_condition": "BODY CONDITION",
   "gui.tarkovinventory.total_hp": "TOTAL HP",
   "gui.tarkovinventory.pain": "PAIN",
@@ -57,7 +56,6 @@
   "gui.tarkovinventory.debuff_count": "ACTIVE EFFECTS: %s",
   "gui.tarkovinventory.level_weak": "weak",
   "gui.tarkovinventory.level_strong": "strong",
-
   "body.tarkovinventory.head": "Head",
   "body.tarkovinventory.torso": "Torso",
   "body.tarkovinventory.left_arm": "Left arm",
@@ -70,7 +68,6 @@
   "body.tarkovinventory.short.right_arm": "R.ARM",
   "body.tarkovinventory.short.left_leg": "L.LEG",
   "body.tarkovinventory.short.right_leg": "R.LEG",
-
   "debuff.tarkovinventory.fracture": "Fracture",
   "debuff.tarkovinventory.bleeding_weak": "Bleeding (weak)",
   "debuff.tarkovinventory.bleeding_strong": "Bleeding (strong)",
@@ -81,10 +78,8 @@
   "debuff.tarkovinventory.pain_medium": "Pain (medium)",
   "debuff.tarkovinventory.pain_strong": "Pain (strong)",
   "debuff.tarkovinventory.poisoning": "Poisoning",
-
   "message.tarkovinventory.bandage_used": "Bleeding stopped",
   "message.tarkovinventory.nothing_to_heal": "Nothing to treat",
-
   "itemGroup.tarkovinventory.medical": "Tarkov Medicine",
   "tooltip.tarkovinventory.uses": "Uses: %s / %s",
   "tooltip.tarkovinventory.single_use": "Single use",
@@ -94,7 +89,6 @@
   "tooltip.tarkovinventory.surgery": "Restores a destroyed limb to %s-%s%%",
   "tooltip.tarkovinventory.painkiller": "Relieves pain for %s s",
   "tooltip.tarkovinventory.antidote": "Cures poisoning",
-
   "item.tarkovinventory.ai2": "AI-2 Medkit",
   "item.tarkovinventory.car_medkit": "Car First Aid Kit",
   "item.tarkovinventory.salewa": "Salewa First Aid Kit",
@@ -150,5 +144,9 @@
   "item.tarkovinventory.aquapeps": "Aquapeps Tablets",
   "item.tarkovinventory.hydrogen_peroxide": "Hydrogen Peroxide",
   "item.tarkovinventory.ololo_multivitamins": "OLOLO Multivitamins",
-  "item.tarkovinventory.nooby_shield": "Nooby Shield Potassium Iodide"
+  "item.tarkovinventory.nooby_shield": "Nooby Shield Potassium Iodide",
+  "itemGroup.tarkovinventory.gear": "Tarkov Gear",
+  "item.tarkovinventory.backpack": "Backpack",
+  "item.tarkovinventory.ak74": "AK-74",
+  "item.tarkovinventory.ar2": "AR-2 Plate Carrier"
 }

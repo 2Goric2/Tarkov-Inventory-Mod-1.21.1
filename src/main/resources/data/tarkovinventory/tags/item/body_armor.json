@@ -3,6 +3,7 @@
   "values": [
     "#minecraft:chest_armor",
     "minecraft:elytra",
-    "minecraft:shield"
+    "minecraft:shield",
+    "tarkovinventory:ar2"
   ]
 }

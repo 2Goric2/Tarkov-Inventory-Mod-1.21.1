@@ -45,7 +45,6 @@
   "gui.tarkovinventory.slot.container_storage": "КОНТЕЙНЕР",
   "gui.tarkovinventory.slot.player_inv": "ИНВЕНТАРЬ",
   "gui.tarkovinventory.slot.hotbar": "ХОТБАР",
-
   "gui.tarkovinventory.body_condition": "СОСТОЯНИЕ ТЕЛА",
   "gui.tarkovinventory.total_hp": "ОБЩЕЕ ХП",
   "gui.tarkovinventory.pain": "БОЛЬ",
@@ -57,7 +56,6 @@
   "gui.tarkovinventory.debuff_count": "АКТИВНЫХ ЭФФЕКТОВ: %s",
   "gui.tarkovinventory.level_weak": "слабое",
   "gui.tarkovinventory.level_strong": "сильное",
-
   "body.tarkovinventory.head": "Голова",
   "body.tarkovinventory.torso": "Туловище",
   "body.tarkovinventory.left_arm": "Левая рука",
@@ -70,7 +68,6 @@
   "body.tarkovinventory.short.right_arm": "П.РУК",
   "body.tarkovinventory.short.left_leg": "Л.НОГ",
   "body.tarkovinventory.short.right_leg": "П.НОГ",
-
   "debuff.tarkovinventory.fracture": "Перелом",
   "debuff.tarkovinventory.bleeding_weak": "Кровотечение (слабое)",
   "debuff.tarkovinventory.bleeding_strong": "Кровотечение (сильное)",
@@ -81,10 +78,8 @@
   "debuff.tarkovinventory.pain_medium": "Боль (средняя)",
   "debuff.tarkovinventory.pain_strong": "Боль (сильная)",
   "debuff.tarkovinventory.poisoning": "Отравление",
-
   "message.tarkovinventory.bandage_used": "Кровотечение остановлено",
   "message.tarkovinventory.nothing_to_heal": "Нечего лечить",
-
   "itemGroup.tarkovinventory.medical": "Медицина Таркова",
   "tooltip.tarkovinventory.uses": "Использований: %s / %s",
   "tooltip.tarkovinventory.single_use": "Одноразовый",
@@ -94,7 +89,6 @@
   "tooltip.tarkovinventory.surgery": "Восстанавливает выбитую конечность до %s-%s%%",
   "tooltip.tarkovinventory.painkiller": "Снимает боль на %s сек",
   "tooltip.tarkovinventory.antidote": "Выводит отравление",
-
   "item.tarkovinventory.ai2": "Аптечка АИ-2",
   "item.tarkovinventory.car_medkit": "Автомобильная аптечка",
   "item.tarkovinventory.salewa": "Аптечка Salewa",
@@ -150,5 +144,9 @@
   "item.tarkovinventory.aquapeps": "Таблетки Aquapeps",
   "item.tarkovinventory.hydrogen_peroxide": "Перекись водорода",
   "item.tarkovinventory.ololo_multivitamins": "Мультивитамины OLOLO",
-  "item.tarkovinventory.nooby_shield": "Йодид калия Nooby Shield"
+  "item.tarkovinventory.nooby_shield": "Йодид калия Nooby Shield",
+  "itemGroup.tarkovinventory.gear": "Снаряжение Таркова",
+  "item.tarkovinventory.backpack": "Рюкзак",
+  "item.tarkovinventory.ak74": "АК-74",
+  "item.tarkovinventory.ar2": "Разгрузка AR-2"
 }

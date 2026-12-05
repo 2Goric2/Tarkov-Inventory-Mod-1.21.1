@@ -9,6 +9,7 @@
     "minecraft:mace",
     "minecraft:shield",
     "#minecraft:enchantable/bow",
-    "#minecraft:enchantable/crossbow"
+    "#minecraft:enchantable/crossbow",
+    "tarkovinventory:ak74"
   ]
 }
